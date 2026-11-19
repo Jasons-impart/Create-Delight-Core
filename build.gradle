@@ -382,6 +382,7 @@ dependencies {
     // multiblocked2 / ldlib — compile only for MBD2 recipe quality-transfer mixins
     compileOnly fg.deobf("curse.maven:multiblocked2-1104057:7415529")
     compileOnly fg.deobf("curse.maven:ldlib-626676:7809449")
+    testRuntimeOnly fg.deobf("curse.maven:ldlib-626676:7809449")
     // Alchemist cauldron recipes and quality transfer (optional at runtime).
     compileOnly fg.deobf("curse.maven:irons-spells-n-spellbooks-855414:8680180")
     testRuntimeOnly fg.deobf("curse.maven:irons-spells-n-spellbooks-855414:8680180")
