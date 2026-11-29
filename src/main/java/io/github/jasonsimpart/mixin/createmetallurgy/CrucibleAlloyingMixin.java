@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = CrucibleBlockEntity.class, remap = false)
-public abstract class CrucibleAlloyingMixin {
+public class CrucibleAlloyingMixin {
     @Inject(method = "tick", at = @At("TAIL"))
-    private void createdelightcore$alloyingTick(CallbackInfo ci) {
+    private void createdelightcore$tick(CallbackInfo ci) {
         AlloyingBackportLogic.tickCrucible((CrucibleBlockEntity) (Object) this);
     }
 }
