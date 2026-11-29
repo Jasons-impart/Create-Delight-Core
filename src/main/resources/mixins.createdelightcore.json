@@ -96,6 +96,7 @@
     "IAF.IafWorldDataMixin",
     "IAF.TabulaModelHandlerHelperMixin",
     "IAF.BlockElementalFlowerMixin",
+    "iafdragonfix.DragonDenStructureMixin",
     "Minecraft.CarverMixin",
     "Minecraft.HoneyBlockMixin",
     "Minecraft.OEITagMirrorMixin",

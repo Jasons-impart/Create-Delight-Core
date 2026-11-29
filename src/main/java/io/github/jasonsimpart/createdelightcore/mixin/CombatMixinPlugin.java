@@ -27,6 +27,7 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
     private static final String MBD2_MIXIN = ".mbd2.";
     private static final String FLUIDLOGISTICS_MIXIN = ".fluidlogistics.";
     private static final String EXTENDED_AE_MIXIN = ".extendedae.";
+    private static final String IAF_DRAGON_FIX_MIXIN = ".iafdragonfix.";
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -98,6 +99,9 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
                 applied = decide(mixinClassName, "quality_food_fluids");
             }
             return applied;
+        }
+        if (mixinClassName.contains(IAF_DRAGON_FIX_MIXIN)) {
+            return decide(mixinClassName, "iafdragonfix");
         }
         if (mixinClassName.contains(".IAF.")) {
             return decide(mixinClassName, "iceandfire");
