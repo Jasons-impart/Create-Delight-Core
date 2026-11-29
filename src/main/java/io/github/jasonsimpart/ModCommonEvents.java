@@ -90,6 +90,30 @@ public final class ModCommonEvents {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 io.github.jasonsimpart.registry.ModBlockEntities.LIFE_MATTER_INJECTOR.get(),
                 (blockEntity, side) -> blockEntity.getInventory());
+
+        // 1.20.1 用 LazyOptional#getCapability 暴露流体能力；1.21.1 改为在这里集中注册。
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                io.github.jasonsimpart.registry.ModBlockEntities.HUMIDITY_MACHINE.get(),
+                (blockEntity, side) -> blockEntity.getFluidHandler());
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                io.github.jasonsimpart.registry.ModBlockEntities.SMART_HUMIDITY_REGULATOR.get(),
+                (blockEntity, side) -> blockEntity.getFluidHandler(side));
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                io.github.jasonsimpart.registry.ModBlockEntities.SNOWMAN_COOLER.get(),
+                (blockEntity, side) -> blockEntity.getFluidHandler());
+
+        // 1.20.1 通过混入 ItemStack#getCapability 把"整份容器"流体语义补给指定物品；
+        // 1.21.1 改为按物品注册一个惰性提供者：只有命中规则表时才返回处理器。
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            event.registerItem(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM,
+                    (stack, ctx) -> {
+                        var rule = io.github.jasonsimpart.compat.alcohol.ItemFluidContainers.findForItem(
+                                stack.getItem());
+                        return rule == null
+                                ? null
+                                : new io.github.jasonsimpart.compat.alcohol.FixedItemFluidHandler(stack, rule);
+                    }, item);
+        }
     }
 
     private static void registerHarvesterBehaviours(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
@@ -101,8 +125,18 @@ public final class ModCommonEvents {
                     io.github.jasonsimpart.registry.ModBlocks.FROST_LILY_CLUSTER.get(), clusterBehaviour);
             com.simibubi.create.api.behaviour.movement.MovementBehaviour.REGISTRY.register(
                     io.github.jasonsimpart.registry.ModBlocks.LIGHTNING_LILY_CLUSTER.get(), clusterBehaviour);
+            // 1.20.1 由 CDBlocks 的 .movementBehaviour(...) 声明，1.21.1 在 common setup 里补。
+            com.simibubi.create.api.behaviour.movement.MovementBehaviour.REGISTRY.register(
+                    io.github.jasonsimpart.registry.ModBlocks.SNOWMAN_COOLER.get(),
+                    new io.github.jasonsimpart.content.cooler.SnowmanCoolerMovementBehaviour());
             if (OptionalMods.isLoaded(ModIds.VINERY)) {
                 io.github.jasonsimpart.compat.create.VineryHarvesterBehaviour.registerBlocks();
+            }
+            // 1.20.1 通过 Create Central Kitchen 的 HarvesterMovementBehaviourExtension 接果丛；
+            // 1.21.1 的 CCK 已移除该 API，改为直接给果丛注册专用 MovementBehaviour。
+            if (OptionalMods.allLoaded(ModIds.COLLECTORS_REAP, ModIds.QUALITY_FOOD)) {
+                OptionalMods.invokeRegisterSoft(
+                        "io.github.jasonsimpart.compat.collectorsreap.CollectorsReapHarvesterCompat");
             }
         });
     }

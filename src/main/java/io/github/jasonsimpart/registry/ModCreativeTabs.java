@@ -223,6 +223,11 @@ public final class ModCreativeTabs {
         ModItems.BURGER_SANDWICH_TRANSITIONAL_ITEMS.forEach(output::accept);
         ModItems.SUSHI_TRANSITIONAL_ITEMS.forEach(output::accept);
         ModItems.GENERATED_UNFINISHED_ITEMS.forEach(output::accept);
+        output.accept(ModItems.KINETIC_CONFIGURATION_MODULE);
+        output.accept(ModItems.STRUCTURAL_CONFIGURATION_MODULE);
+        output.accept(ModItems.FLUID_CONFIGURATION_MODULE);
+        output.accept(ModItems.CONTROL_CONFIGURATION_MODULE);
+        output.accept(ModItems.LOGISTICS_CONFIGURATION_MODULE);
     }).build());
 
     // 钱币页。

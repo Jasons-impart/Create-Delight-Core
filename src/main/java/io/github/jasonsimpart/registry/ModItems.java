@@ -71,6 +71,29 @@ public final class ModItems {
     private static final String[] POPSICLE_MOLD_FILLED_ITEM_NAMES = {"empty_popsicle_mold_filled", "chorus_fruit_popsicle_mold_filled", "tear_popsicle_mold_filled", "milk_popsicle_mold_filled", "hamimelon_popsicle_mold_filled", "lime_popsicle_mold_filled", "kiwi_popsicle_mold_filled", "berry_popsicle_mold_filled", "big_popsicle_mold_filled", "green_tongue_mold_filled"};
     private static final String[] POPSICLE_MOLD_SOLID_ITEM_NAMES = {"empty_popsicle_mold_solid", "chorus_fruit_popsicle_mold_solid", "tear_popsicle_mold_solid", "milk_popsicle_mold_solid", "hamimelon_popsicle_mold_solid", "lime_popsicle_mold_solid", "kiwi_popsicle_mold_solid", "berry_popsicle_mold_solid", "big_popsicle_mold_solid", "green_tongue_mold_solid"};
 
+    // 冰淇淋机/赞助者相关物品，1.20.1 侧由 Registrate 注册。
+    public static final DeferredItem<Item> FROZEN_CAKE_BASE = simpleItem("frozen_cake_base");
+    public static final DeferredItem<Item> SPONSOR_MEDAL = ITEMS.register("sponsor_medal",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+    public static final DeferredItem<Item> FROZEN_CAKE = ITEMS.register("frozen_cake",
+            () -> new io.github.jasonsimpart.content.cooler.FrozenCakeItem(new Item.Properties()
+                    .food(new FoodProperties.Builder().nutrition(10).saturationModifier(0.7F)
+                            .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 2), 1)
+                            .effect(() -> new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 2), 1)
+                            .build())));
+
+    // 构形模块：1.20.1 由 Registrate 注册，这里直接挂到 intermediates 页。
+    public static final DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> KINETIC_CONFIGURATION_MODULE =
+            configurationModule("kinetic_configuration_module", "kinetic", "create:shaft", 4, 1);
+    public static final DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> STRUCTURAL_CONFIGURATION_MODULE =
+            configurationModule("structural_configuration_module", "structural", "create:andesite_casing", 4, 2);
+    public static final DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> FLUID_CONFIGURATION_MODULE =
+            configurationModule("fluid_configuration_module", "fluid", "create:fluid_pipe", 8, 1);
+    public static final DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> CONTROL_CONFIGURATION_MODULE =
+            configurationModule("control_configuration_module", "control", "create:redstone_link", 4, 4);
+    public static final DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> LOGISTICS_CONFIGURATION_MODULE =
+            configurationModule("logistics_configuration_module", "logistics", "create:chute", 4, 1);
+
     // 旧 Core 生炸食物。
     public static final DeferredItem<Item> UNFRIED_SHRIMP = rawFood("unfried_shrimp", 4, 0.3F);
     public static final DeferredItem<Item> UNFRIED_CHICKEN_CHIP = rawFood("unfried_chicken_chip", 2, 0.3F);
@@ -103,11 +126,11 @@ public final class ModItems {
     public static final DeferredItem<Item> RUBY_CHOCOLATE_MOLD_FILLED = simpleItem("ruby_chocolate_mold_filled");
 
     // 钱币。
-    public static final DeferredItem<Item> IRON_COIN = coin("iron_coin", Rarity.COMMON);
-    public static final DeferredItem<Item> COPPER_COIN = coin("copper_coin", Rarity.UNCOMMON);
-    public static final DeferredItem<Item> GOLD_COIN = coin("gold_coin", Rarity.RARE);
-    public static final DeferredItem<Item> EMERALD_COIN = coin("emerald_coin", Rarity.RARE);
-    public static final DeferredItem<Item> NETHERITE_COIN = coin("netherite_coin", Rarity.EPIC);
+    public static final DeferredItem<Item> IRON_COIN = coin("iron", "iron", Rarity.COMMON);
+    public static final DeferredItem<Item> COPPER_COIN = coin("copper", "copper", Rarity.UNCOMMON);
+    public static final DeferredItem<Item> GOLD_COIN = coin("gold", "gold", Rarity.RARE);
+    public static final DeferredItem<Item> EMERALD_COIN = coin("emerald", "emerald", Rarity.RARE);
+    public static final DeferredItem<Item> NETHERITE_COIN = coin("netherite", "netherite", Rarity.EPIC);
 
     // 金属锭、粒和粗矿。
     public static final DeferredItem<Item> TIN_INGOT = simpleItem("tin_ingot");
@@ -341,8 +364,17 @@ public final class ModItems {
         return ITEMS.registerSimpleItem(name, new Item.Properties().food(food));
     }
 
-    private static DeferredItem<Item> coin(String name, Rarity rarity) {
-        return ITEMS.registerSimpleItem(name, new Item.Properties().rarity(rarity).fireResistant());
+    private static DeferredItem<Item> coin(String name, String tier, Rarity rarity) {
+        return ITEMS.register(name + "_coin", () -> new io.github.jasonsimpart.content.item.CoinItem(
+                tier, new Item.Properties().rarity(rarity).fireResistant()));
+    }
+
+    /** 构形模块默认不可堆叠，电荷上限固定 64（1.20.1 同值）。 */
+    private static DeferredItem<io.github.jasonsimpart.content.configuration.ConfigurationModuleItem> configurationModule(
+            String name, String mode, String target, int initialCharge, int chargeCost) {
+        return ITEMS.register(name, () -> new io.github.jasonsimpart.content.configuration.ConfigurationModuleItem(
+                new Item.Properties().stacksTo(1),
+                CreateDelightCore.id(mode), ResourceLocation.parse(target), initialCharge, chargeCost, 64));
     }
 
     private static Component dreadUpgradeText(String key) {
