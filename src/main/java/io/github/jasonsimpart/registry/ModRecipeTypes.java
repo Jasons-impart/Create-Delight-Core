@@ -24,7 +24,9 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public enum ModRecipeTypes implements IRecipeTypeInfo {
-    FAN_FREEZING(FanFreezingRecipe::new);
+    FAN_FREEZING(FanFreezingRecipe::new),
+    BERRY_SYRUP_FLUID_MIXING(io.github.jasonsimpart.content.recipe.BerrySyrupFluidMixingRecipe::new),
+    CONFIGURATION_MODULE_REFILL(io.github.jasonsimpart.content.configuration.ConfigurationModuleRefillRecipe.Serializer::new);
 
     private final ResourceLocation id;
     private final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<?>> serializerObject;
@@ -33,9 +35,13 @@ public enum ModRecipeTypes implements IRecipeTypeInfo {
     private final Supplier<RecipeType<?>> type;
 
     ModRecipeTypes(StandardProcessingRecipe.Factory<?> processingFactory) {
+        this(() -> new StandardProcessingRecipe.Serializer<>(processingFactory));
+    }
+
+    ModRecipeTypes(Supplier<RecipeSerializer<?>> serializerFactory) {
         String name = Lang.asId(name());
         id = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, name);
-        serializerObject = Registers.SERIALIZER_REGISTER.register(name, () -> new StandardProcessingRecipe.Serializer<>(processingFactory));
+        serializerObject = Registers.SERIALIZER_REGISTER.register(name, serializerFactory);
         typeObject = Registers.TYPE_REGISTER.register(name, () -> RecipeType.simple(id));
         type = typeObject;
     }
