@@ -30,6 +30,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.List;
 
@@ -106,12 +107,78 @@ public final class ModBlocks {
     public static final DeferredBlock<io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlock> QUALITY_HARVEST_CONTROLLER = registerBlock("quality_harvest_controller", () -> new io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final DeferredBlock<io.github.jasonsimpart.content.quality.harvest.LifeMatterInjectorBlock> LIFE_MATTER_INJECTOR = registerBlock("life_matter_injector", () -> new io.github.jasonsimpart.content.quality.harvest.LifeMatterInjectorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 
+    // ===== 1.20.1 移植：湿控与冷藏 =====
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.humidity.HumidityMachineBlock> SPRINKLER =
+            registerBlock("sprinkler", () -> new io.github.jasonsimpart.content.humidity.HumidityMachineBlock(humidityProperties(), false),
+                    (block, props) -> new io.github.jasonsimpart.content.humidity.HumidityMachineBlockItem(block, props, false));
+    public static final DeferredBlock<io.github.jasonsimpart.content.humidity.HumidityMachineBlock> DRYER =
+            registerBlock("dryer", () -> new io.github.jasonsimpart.content.humidity.HumidityMachineBlock(humidityProperties(), true),
+                    (block, props) -> new io.github.jasonsimpart.content.humidity.HumidityMachineBlockItem(block, props, true));
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.humidity.SmartHumidityRegulatorBlock> SMART_HUMIDITY_REGULATOR =
+            registerBlock("smart_humidity_regulator", () -> new io.github.jasonsimpart.content.humidity.SmartHumidityRegulatorBlock(humidityProperties()));
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.cooler.SnowmanCoolerBlock> SNOWMAN_COOLER =
+            BLOCKS.register("snowman_cooler", () -> new io.github.jasonsimpart.content.cooler.SnowmanCoolerBlock(coolerProperties()));
+    public static final DeferredBlock<io.github.jasonsimpart.content.cooler.EmptySnowmanCoolerBlock> EMPTY_SNOWMAN_COOLER =
+            BLOCKS.register("empty_snowman_cooler", () -> new io.github.jasonsimpart.content.cooler.EmptySnowmanCoolerBlock(coolerProperties()));
+
+    // ===== 1.20.1 移植：订单系统 =====
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.order.machine.OrderRequesterBlock> ORDER_REQUESTER =
+            registerBlock("order_requester",
+                    () -> new io.github.jasonsimpart.content.order.machine.OrderRequesterBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                                    .mapColor(MapColor.METAL)
+                                    .strength(3.0F, 6.0F)
+                                    .sound(SoundType.METAL)
+                                    .requiresCorrectToolForDrops()),
+                    (block, props) -> new com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem(block, props));
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.order.board.OrderBoardBlock> ORDER_BOARD =
+            registerBlock("order_board",
+                    () -> new io.github.jasonsimpart.content.order.board.OrderBoardBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                                    .mapColor(MapColor.WOOD)
+                                    .strength(2.5F, 6.0F)
+                                    .sound(SoundType.WOOD)),
+                    (block, props) -> new com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem(block, props));
+
+    public static final DeferredBlock<io.github.jasonsimpart.content.order.supply.SupplyCommissionBlock> SUPPLY_COMMISSION_TABLE =
+            registerBlock("supply_commission_table",
+                    () -> new io.github.jasonsimpart.content.order.supply.SupplyCommissionBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.CARTOGRAPHY_TABLE)
+                                    .mapColor(MapColor.WOOD)
+                                    .strength(3.0F, 1200.0F)
+                                    .sound(SoundType.WOOD)));
+
+    private static BlockBehaviour.Properties humidityProperties() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                .mapColor(MapColor.METAL)
+                .strength(3.0F, 6.0F)
+                .sound(SoundType.METAL)
+                .noOcclusion();
+    }
+
+    private static BlockBehaviour.Properties coolerProperties() {
+        return BlockBehaviour.Properties.ofFullCopy(com.simibubi.create.foundation.data.SharedProperties.softMetal())
+                .noOcclusion();
+    }
+
     private ModBlocks() {
     }
 
     public static void register(IEventBus modEventBus) {
         ModItems.ITEMS.register("lush_confiture_jelly_bottle", () -> new JellyBottleItem(LUSH_CONFITURE_JELLY_BOTTLE.get(), new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(0.75F).build()), List.of(OptionalEffectFoodItem.OptionalEffect.of("cosmopolitan", "tracer", 600, 0), OptionalEffectFoodItem.OptionalEffect.of("cosmopolitan", "phototaxis", 600, 0))));
+        // 冷藏桶的方块物品：1.20.1 里由 Registrate 的 .item() / .item(EmptyCoolerBlockItem::new) 生成
+        ModItems.ITEMS.register("snowman_cooler", () -> new BlockItem(SNOWMAN_COOLER.get(), new Item.Properties()));
+        ModItems.ITEMS.register("empty_snowman_cooler", () -> new io.github.jasonsimpart.content.cooler.EmptyCoolerBlockItem(EMPTY_SNOWMAN_COOLER.get(), new Item.Properties()));
         BLOCKS.register(modEventBus);
+
+        // 1.20.1 用 Registrate 的 onRegister 给智能湿度调节器挂了 16 应力影响，1.21.1 走 Create 的 Provider。
+        com.simibubi.create.api.stress.BlockStressValues.IMPACTS.registerProvider(block ->
+                block == SMART_HUMIDITY_REGULATOR.get() ? () -> 16D : null);
     }
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
@@ -121,6 +188,15 @@ public final class ModBlocks {
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block, Item.Properties itemProperties) {
         DeferredBlock<T> registeredBlock = BLOCKS.register(name, block);
         ModItems.ITEMS.register(name, () -> new BlockItem(registeredBlock.get(), itemProperties));
+        return registeredBlock;
+    }
+
+    /** 需要自定义 BlockItem（例如 tooltip）时用这个重载。 */
+    private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block,
+                                                                   BiFunction<T, Item.Properties, net.minecraft.world.item.BlockItem> itemFactory) {
+        DeferredBlock<T> registeredBlock = BLOCKS.register(name, block);
+        Item.Properties props = new Item.Properties();
+        ModItems.ITEMS.register(name, () -> itemFactory.apply(registeredBlock.get(), props));
         return registeredBlock;
     }
 

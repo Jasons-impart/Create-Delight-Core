@@ -1,0 +1,41 @@
+package io.github.jasonsimpart.mixin.eclipticseason;
+
+import com.llamalad7.mixinextras.sugar.Local;
+import com.teamtea.eclipticseasons.api.constant.biome.Humidity;
+import com.teamtea.eclipticseasons.api.constant.solar.Season;
+import com.teamtea.eclipticseasons.api.data.crop.CropGrowControl;
+import com.teamtea.eclipticseasons.api.data.crop.GrowParameter;
+import com.teamtea.eclipticseasons.common.core.crop.CropGrowthHandler;
+import com.teamtea.eclipticseasons.common.item.GrowthDetectorItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import de.cadentem.quality_food.core.attachments.LevelData;
+
+@Mixin(value = GrowthDetectorItem.class, remap = false)
+public class GrowthDetectorItemMixin {
+    @Redirect(method = "getGrowChance", at = @At(value = "INVOKE", target = "Lcom/teamtea/eclipticseasons/api/data/crop/GrowParameter;grow_chance()F"))
+    private static float getGrowChanceMixin(GrowParameter instance, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockPos pos) {
+        int rank = LevelData.get(level, pos).level();
+        float num = (float) (Math.pow(2, rank - 1) / 4);
+        float growChance = instance.grow_chance();
+        if (rank > 0)
+            return num + (1 - num) * growChance;
+        return instance.grow_chance();
+    }
+
+    @Inject(method = "getHumidityGrowChance", at = @At(value = "RETURN"), cancellable = true)
+    private static void getHumidityGrowChanceMixin(Level level, CropGrowControl growControl, float env, CropGrowthHandler.RoomStatus roomStatus, BlockPos pos, BlockState blockState, Season season, boolean hasUpdate, CallbackInfoReturnable<Float> cir) {
+        int rank = LevelData.get(level, pos).level();
+        float num = (float) (Math.pow(2, rank - 1) / 4);
+        float growChance = cir.getReturnValue();
+        if (rank > 0 && !hasUpdate)
+            cir.setReturnValue(num + (1 - num) * growChance);
+    }
+}

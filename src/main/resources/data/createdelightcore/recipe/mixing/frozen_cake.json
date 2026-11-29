@@ -1,0 +1,23 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "cooled",
+  "ingredients": [
+    {
+      "item": "createdelightcore:frozen_cake_base"
+    },
+    {
+      "item": "minecraft:blue_ice"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "createdelightcore:frozen_cake",
+      "count": 1
+    }
+  ]
+}

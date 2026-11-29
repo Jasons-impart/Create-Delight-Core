@@ -1,6 +1,7 @@
 package io.github.jasonsimpart;
 
 import com.simibubi.create.AllBlockEntityTypes;
+import io.github.jasonsimpart.registry.ModBlocks;
 import com.simibubi.create.api.behaviour.spouting.BlockSpoutingBehaviour;
 import com.simibubi.create.content.fluids.spout.SpoutBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -36,6 +37,10 @@ import java.util.Optional;
 
 public final class ModSpoutBehaviours {
     private static final int CREATE_SA_GADGET_CAPACITY = 1600;
+    private static final int ECTOPLASM_AMOUNT = 250;
+    private static final String NORTHSTAR_NAMESPACE = "northstar";
+    private static final TagKey<Fluid> NETHEREXP_ECTOPLASM = TagKey.create(Registries.FLUID,
+            ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "compat/netherexp_ectoplasm"));
     private static final String CREATE_SA_WATER_TAG = "tagWater";
     private static final String CREATE_SA_FUEL_TAG = "tagFuel";
 
@@ -87,6 +92,26 @@ public final class ModSpoutBehaviours {
         if (Config.ENABLE_ALEXSCAVES_SULFUR_SPOUT.get()) {
             registerBlock(id("alexscavesup", "sulfur"), ModSpoutBehaviours::fillSulfur);
         }
+
+        // 幻影堆肥：灵质（netherexp）灌注一次，等价于一次随机刻。1.20.1 只在外星维度生效。
+        if (BlockSpoutingBehaviour.BY_BLOCK.get(ModBlocks.PHANTOM_COMPOST.get()) == null) {
+            BlockSpoutingBehaviour.BY_BLOCK.register(ModBlocks.PHANTOM_COMPOST.get(), ModSpoutBehaviours::fillPhantomCompost);
+        }
+    }
+
+    private static int fillPhantomCompost(Level level, BlockPos pos, SpoutBlockEntity spout, FluidStack availableFluid, boolean simulate) {
+        if (availableFluid.getAmount() < ECTOPLASM_AMOUNT
+                || !BuiltInRegistries.FLUID.wrapAsHolder(availableFluid.getFluid()).is(NETHEREXP_ECTOPLASM)
+                || !NORTHSTAR_NAMESPACE.equals(level.dimension().location().getNamespace())) {
+            return 0;
+        }
+
+        if (!simulate && level instanceof ServerLevel serverLevel) {
+            BlockState state = level.getBlockState(pos);
+            state.randomTick(serverLevel, pos, level.random);
+        }
+
+        return ECTOPLASM_AMOUNT;
     }
 
     private static int fillCreateSaGadget(Level level, BlockPos pos, SpoutBlockEntity spout, FluidStack availableFluid, boolean simulate) {

@@ -137,6 +137,9 @@
     {
       "id": "createdelightcore:mechanic_grinding_wheel",
       "required": false
-    }
+    },
+    "createdelightcore:snowman_cooler",
+    "createdelightcore:empty_snowman_cooler",
+    "createdelightcore:smart_humidity_regulator"
   ]
 }
