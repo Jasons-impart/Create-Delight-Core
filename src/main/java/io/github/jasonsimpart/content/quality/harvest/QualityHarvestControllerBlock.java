@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlockEntity;
 
 public class QualityHarvestControllerBlock extends Block implements IBE<QualityHarvestControllerBlockEntity>, IWrenchable {
     public QualityHarvestControllerBlock(Properties properties) {
