@@ -66,7 +66,7 @@ public abstract class PathPackResourcesMixin {
             List<String> decomposedPath,
             PackResources.ResourceOutput output
     ) {
-        if (!Config.ENABLE_INVALID_RESOURCE_PATH_FILTERS.get() || !cdc$shouldCheckNamespace(namespace)) {
+        if (!Config.isInvalidResourcePathFilterEnabled() || !cdc$shouldCheckNamespace(namespace)) {
             stream.forEach(action);
             return;
         }

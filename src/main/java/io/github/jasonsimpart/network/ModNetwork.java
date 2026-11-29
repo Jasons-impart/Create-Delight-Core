@@ -33,7 +33,27 @@ public final class ModNetwork {
                 .playToClient(SyncFoodValuesPayload.TYPE, SyncFoodValuesPayload.STREAM_CODEC, SyncFoodValuesPayload::handle)
                 .playToClient(SyncFuelMapsPayload.TYPE, SyncFuelMapsPayload.STREAM_CODEC, SyncFuelMapsPayload::handle)
                 .playToClient(SyncDisabledCreativeTabsPayload.TYPE, SyncDisabledCreativeTabsPayload.STREAM_CODEC,
-                        SyncDisabledCreativeTabsPayload::handle);
+                        SyncDisabledCreativeTabsPayload::handle)
+                // 1.20.1 移植：配置模块选型 + 湿度房间同步
+                .playToServer(SelectConfigurationModePayload.TYPE, SelectConfigurationModePayload.STREAM_CODEC,
+                        SelectConfigurationModePayload::handle)
+                .playToClient(SyncHumidityRoomsPayload.TYPE, SyncHumidityRoomsPayload.STREAM_CODEC,
+                        SyncHumidityRoomsPayload::handle)
+                // 1.20.1 移植：订单系统
+                .playToServer(RequestOrderBoardPacket.TYPE, RequestOrderBoardPacket.STREAM_CODEC,
+                        RequestOrderBoardPacket::handle)
+                .playToServer(AcceptOrderBoardCandidatePacket.TYPE, AcceptOrderBoardCandidatePacket.STREAM_CODEC,
+                        AcceptOrderBoardCandidatePacket::handle)
+                .playToServer(RerollOrderBoardPacket.TYPE, RerollOrderBoardPacket.STREAM_CODEC,
+                        RerollOrderBoardPacket::handle)
+                .playToServer(RequestOrderCandidatesPacket.TYPE, RequestOrderCandidatesPacket.STREAM_CODEC,
+                        RequestOrderCandidatesPacket::handle)
+                .playToServer(SetOrderRequestPacket.TYPE, SetOrderRequestPacket.STREAM_CODEC,
+                        SetOrderRequestPacket::handle)
+                .playToClient(SyncOrderBoardPacket.TYPE, SyncOrderBoardPacket.STREAM_CODEC,
+                        SyncOrderBoardPacket::handle)
+                .playToClient(SyncOrderCandidatesPacket.TYPE, SyncOrderCandidatesPacket.STREAM_CODEC,
+                        SyncOrderCandidatesPacket::handle);
     }
 
     private static void syncCreativeTabs(OnDatapackSyncEvent event) {

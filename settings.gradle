@@ -1,15 +1,19 @@
 pluginManagement {
     repositories {
-        exclusiveContent {
-            forRepository {
-                maven {
-                    name = 'NeoForge'
-                    url = 'https://maven.neoforged.net/releases'
+        // cdcLocalMirror=true 时跳过 NeoForge 仓库，插件改由 mavenLocal 提供（本机网络不可达时的绕行）
+        def cdcLocalMirror = providers.gradleProperty('cdcLocalMirror').getOrElse('false').toBoolean()
+        if (!cdcLocalMirror) {
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        name = 'NeoForge'
+                        url = 'https://maven.neoforged.net/releases'
+                    }
                 }
-            }
-            filter {
-                includeGroup 'net.neoforged'
-                includeGroup 'net.neoforged.moddev'
+                filter {
+                    includeGroup 'net.neoforged'
+                    includeGroup 'net.neoforged.moddev'
+                }
             }
         }
 

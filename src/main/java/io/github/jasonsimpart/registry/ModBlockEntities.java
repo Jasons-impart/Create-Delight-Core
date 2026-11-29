@@ -22,6 +22,46 @@ public final class ModBlockEntities {
                     .of(LifeMatterInjectorBlockEntity::new, ModBlocks.LIFE_MATTER_INJECTOR.get())
                     .build(null));
 
+    // ===== 1.20.1 移植：湿控与冷藏 =====
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.humidity.HumidityMachineBlockEntity>> HUMIDITY_MACHINE =
+            BLOCK_ENTITY_TYPES.register("humidity_machine", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.humidity.HumidityMachineBlockEntity::new,
+                            ModBlocks.SPRINKLER.get(), ModBlocks.DRYER.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.humidity.SmartHumidityRegulatorBlockEntity>> SMART_HUMIDITY_REGULATOR =
+            BLOCK_ENTITY_TYPES.register("smart_humidity_regulator", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.humidity.SmartHumidityRegulatorBlockEntity::new,
+                            ModBlocks.SMART_HUMIDITY_REGULATOR.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.cooler.SnowmanCoolerBlockEntity>> SNOWMAN_COOLER =
+            BLOCK_ENTITY_TYPES.register("snowman_cooler", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.cooler.SnowmanCoolerBlockEntity::new,
+                            ModBlocks.SNOWMAN_COOLER.get(), ModBlocks.EMPTY_SNOWMAN_COOLER.get())
+                    .build(null));
+
+    // ===== 1.20.1 移植：订单系统 =====
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.order.board.OrderBoardBlockEntity>> ORDER_BOARD =
+            BLOCK_ENTITY_TYPES.register("order_board", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.order.board.OrderBoardBlockEntity::new,
+                            ModBlocks.ORDER_BOARD.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.order.machine.OrderRequesterBlockEntity>> ORDER_REQUESTER =
+            BLOCK_ENTITY_TYPES.register("order_requester", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.order.machine.OrderRequesterBlockEntity::new,
+                            ModBlocks.ORDER_REQUESTER.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.jasonsimpart.content.order.supply.SupplyCommissionBlockEntity>> SUPPLY_COMMISSION_TABLE =
+            BLOCK_ENTITY_TYPES.register("supply_commission_table", () -> BlockEntityType.Builder
+                    .of(io.github.jasonsimpart.content.order.supply.SupplyCommissionBlockEntity::new,
+                            ModBlocks.SUPPLY_COMMISSION_TABLE.get())
+                    .build(null));
+
     private ModBlockEntities() {
     }
 

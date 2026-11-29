@@ -12,6 +12,7 @@ public final class ModTags {
         public static final TagKey<Block> FAN_PROCESSING_CATALYSTS_FREEZING = tag("fan_processing_catalysts/freezing");
         public static final TagKey<Block> QUALITY_CROPS = tag("quality_crops");
         public static final TagKey<Block> QUALITY_HARVEST_CONTROLLERS = tag("quality_harvest_controllers");
+    public static final TagKey<Block> PHANTOM_COMPOST_ACTIVATORS = tag("phantom_compost_activators");
 
         private static TagKey<Block> tag(String path) {
             return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, path));

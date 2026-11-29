@@ -1,0 +1,43 @@
+package io.github.jasonsimpart.mixin.butchercraft;
+
+import com.lance5057.butchercraft.workstations.hook.MeatHookBlockEntity;
+import de.cadentem.quality_food.util.QualityUtils;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * 挂肉钩按阶段 loot_table 产出物品，产物是全新堆叠，需从插入的屠体继承品质。
+ */
+@Mixin(value = MeatHookBlockEntity.class, remap = false)
+public abstract class MeatHookBlockEntityQualityMixin {
+    @Shadow(remap = false)
+    public abstract ItemStack getInsertedItem();
+
+    @Redirect(
+            method = "dropLoot",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lit/unimi/dsi/fastutil/objects/ObjectArrayList;forEach(Ljava/util/function/Consumer;)V"
+            )
+    )
+    private void create_delight_core$applyQualityToLoot(ObjectArrayList<ItemStack> list, Consumer<ItemStack> consumer) {
+        ItemStack inserted = getInsertedItem();
+        List<ItemStack> sources = inserted == null || inserted.isEmpty() ? List.of() : List.of(inserted);
+        for (ItemStack stack : list) {
+            if (!stack.isEmpty() && !sources.isEmpty()) {
+                net.minecraft.world.level.Level level = ((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).getLevel();
+                if (level != null) {
+                    QualityUtils.applyQuality(stack, sources, null, level.registryAccess());
+                }
+            }
+            consumer.accept(stack);
+        }
+    }
+}
