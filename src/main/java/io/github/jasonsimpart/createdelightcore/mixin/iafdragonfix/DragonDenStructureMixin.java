@@ -33,8 +33,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>不能读取区块里已经写入的群系：Alex's Caves 的海沟结构（{@code OceanTrenchStructurePiece#replaceBiomes}）
  * 会在各区块自己的结构放置阶段才把 {@code alexscaves:abyssal_chasm} 写进区块群系，同一个位置的读数会随生成进度变化。
  * 海沟范围本身由生成器群系源的渊海陷窟范围外扩约 32 格得到，所以这里在中心周围按
- * {@link #XZ_OFFSETS} × {@link #Y_LEVELS} 的三维网格采样生成器群系，任一点命中
+ * {@link #XZ_OFFSETS} × 海平面相对 {@link #Y_OFFSETS} 的三维网格采样生成器群系，任一点命中
  * {@code #createdelight:blocks_ice_dragon_caves}（标签数据在 Remake 的 KubeJS 数据包）就放弃这个龙穴。
+ * Y 必须相对 {@code ChunkGenerator#getSeaLevel}：木卫二海平面约 96、冰壳大约 24–160，洞穴中心大约 50–90；
+ * 若采绝对 Y -32~32，会打进冰壳下的海水腔，把盖在海上、挖到底也不一定碰到海的冰原穴整座取消。
  * 火星冰龙穴（不在该标签群系附近）和所有地表龙巢不受影响。
  *
  * <p>IAF Dragon Fix 是外部模组，方法名是 SRG 名，所以 {@code remap = false}。
@@ -50,7 +52,7 @@ public abstract class DragonDenStructureMixin {
     @Unique
     private static final int[] CDC$XZ_OFFSETS = {-32, -16, 0, 16, 32};
     @Unique
-    private static final int[] CDC$Y_LEVELS = {-32, -16, 0, 16, 32};
+    private static final int[] CDC$Y_OFFSETS = {-32, -16, 0, 16, 32};
 
     @Shadow
     @Final
@@ -65,15 +67,17 @@ public abstract class DragonDenStructureMixin {
         BlockPos pos = context.chunkPos().getMiddleBlockPosition(0);
         BiomeSource biomeSource = context.biomeSource();
         Climate.Sampler sampler = context.randomState().sampler();
-        for (int y : CDC$Y_LEVELS) {
+        int seaLevel = context.chunkGenerator().getSeaLevel();
+        for (int yOffset : CDC$Y_OFFSETS) {
+            int y = seaLevel + yOffset;
             for (int dx : CDC$XZ_OFFSETS) {
                 for (int dz : CDC$XZ_OFFSETS) {
                     Holder<Biome> biome = biomeSource.getNoiseBiome(
                             QuartPos.fromBlock(pos.getX() + dx), QuartPos.fromBlock(y), QuartPos.fromBlock(pos.getZ() + dz), sampler);
                     if (biome.is(CDC$BLOCKS_ICE_DRAGON_CAVES)) {
-                        CDC$LOGGER.debug("[CDC] skip ice dragon cave at chunk {}: blocked biome {} at {}, {}, {}",
+                        CDC$LOGGER.info("[CDC] skip ice dragon cave at chunk {}: blocked biome {} at {}, {}, {} (seaLevel {})",
                                 context.chunkPos(), biome.unwrapKey().map(k -> k.location().toString()).orElse("?"),
-                                pos.getX() + dx, y, pos.getZ() + dz);
+                                pos.getX() + dx, y, pos.getZ() + dz, seaLevel);
                         cir.setReturnValue(Optional.empty());
                         return;
                     }
