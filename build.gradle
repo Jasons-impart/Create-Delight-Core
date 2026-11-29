@@ -8,6 +8,17 @@ plugins {
 version = mod_version
 group = mod_group_id
 
+// ---------------------------------------------------------------------------
+// 本地构建配置（全部可选）。未设置时一律走官方源，CI 与其他开发机可直接构建。
+//   cdcLocalMirror  = true   改用本地缓存仓库，绕开不可达/限速的官方源
+//   localCurseMaven = <url>  CurseMaven 本地镜像（目录型 maven，如 file:///...）
+//   packModsDir     = <dir>  整合包 mods 目录；移植期一批兼容模组只在该目录下有 jar
+// 这三个值由本机的 ~/.gradle/gradle.properties 提供，仓库内不保存本机绝对路径。
+// ---------------------------------------------------------------------------
+def cdcLocalMirror = providers.gradleProperty('cdcLocalMirror').getOrElse('false').toBoolean()
+def localCurseMavenUrl = providers.gradleProperty('localCurseMaven').getOrElse('https://cursemaven.com')
+def packModsDir = providers.gradleProperty('packModsDir').getOrNull()
+
 repositories {
     // The pack's NeoForge Tetra port is published as a flat artifact, not a Maven module.
     // Keep it remote and compile-only; never resolve against a developer's mods directory.
@@ -22,11 +33,12 @@ repositories {
         }
         filter { includeGroup 'cdpr.ports' }
     }
+    // cdcLocalMirror=true 时指向本地缓存仓（cursemaven.com 单文件限速严重时使用）
     exclusiveContent {
         forRepository {
             maven {
                 name = 'CurseMaven'
-                url = 'https://cursemaven.com'
+                url = localCurseMavenUrl
             }
         }
         filter {
@@ -36,9 +48,12 @@ repositories {
 
     mavenLocal()
     mavenCentral()
-    maven {
-        name = 'NeoForge'
-        url = 'https://maven.neoforged.net/releases'
+    // cdcLocalMirror=true 时移除该仓库，改由 mavenLocal 提供（~/.m2 已灌入 net.neoforged）
+    if (!cdcLocalMirror) {
+        maven {
+            name = 'NeoForge'
+            url = 'https://maven.neoforged.net/releases'
+        }
     }
     maven {
         name = 'Create'
@@ -192,6 +207,11 @@ dependencies {
     compileOnly("curse.maven:ldlib-626676:8364073")
     compileOnly("org.appliedenergistics.yoga:yoga:1.0.0")
     compileOnly("dev.vfyjxf:taffy:1.1.4")
+    // 移植期兼容模组：对应 jar 只在整合包 mods 目录里，需要 packModsDir
+    if (packModsDir != null) {
+        compileOnly files("${packModsDir}/sophisticatedcore-1.21.1-1.5.25.2451.jar")
+        compileOnly files("${packModsDir}/sophisticatedbackpacks-1.21.1-3.26.19.2243.jar")
+    }
     runtimeOnly("curse.maven:multiblocked2-1104057:8351447")
     runtimeOnly("curse.maven:ldlib-626676:8866144")
     // Pack-matched structure and worldgen dependencies for development runs.
@@ -282,4 +302,104 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// === 本地离线编译补丁（只在 cdcLocalMirror=true 时生效，不影响正常构建）===
+// moddev 插件会以 exclusiveContent 方式锁定 maven.neoforged.net（本机不可达），
+// 导致 net.neoforged 组只能从该仓库解析、mavenLocal 被排除。
+// 这里在配置完成后移除该仓库，让 mavenLocal（已灌入 net.neoforged 全量）接管。
+if (cdcLocalMirror) {
+    afterEvaluate {
+        def doomed = project.repositories.findAll { r ->
+            try {
+                return r instanceof MavenArtifactRepository && r.url.toString().contains('neoforged.net')
+            } catch (Throwable ignored) {
+                return false
+            }
+        }
+        doomed.each { project.repositories.remove(it) }
+        project.repositories.mavenLocal()
+    }
+}
+
+// === 本地离线编译补丁：挂载 MC 运行时库 ===
+// maven.neoforged.net 在本机不可达，moddev 的 minecraft-dependencies 解析不出 MC 运行时库
+// （lwjgl / netty / fastutil / datafixerupper / authlib / brigadier / joml 等）。
+// gradle/mc-runtime-libs.txt 是 nfrt 的 nfrt_artifact_manifest.properties 导出的
+// 精确 classpath 清单，这里直接以文件依赖挂上。
+def mcLibListFile = file('gradle/mc-runtime-libs.txt')
+if (mcLibListFile.exists()) {
+    def mcLibFiles = mcLibListFile.readLines()
+            .collect { it.trim() }
+            .findAll { !it.isEmpty() }
+            .collect { file(it) }
+            .findAll { it.exists() }
+    dependencies {
+        compileOnly files(mcLibFiles)
+    }
+}
+
+// 移植期间本地诊断用：放开 javac 的错误上限（默认 100 会截断，后面的错误会被掩盖）。
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '3000']
+}
+
+// 1.20.1 移植：第三方 mod 编译依赖（jar 取自整合包 mods 目录，仅编译期使用）
+// 需要设置 packModsDir；未设置时整块跳过，并在配置阶段给出提示。
+if (packModsDir == null) {
+    logger.warn('[CDC] packModsDir 未设置：整合包内第三方 mod 的 compileOnly 依赖全部跳过，编译预期失败。')
+} else {
+dependencies {
+    compileOnly files("${packModsDir}/alexscavesup-0.1.1.jar") // alexs-caves
+    compileOnly files("${packModsDir}/ApothicAttributes-1.21.1-2.11.0.jar") // apothic-attributes
+    compileOnly files("${packModsDir}/BrewinAndChewin-neoforge-4.5.0+1.21.1.jar") // brewin-and-chewin
+    compileOnly files("${packModsDir}/casualnessdelight-0.6.jar") // casualness_delight
+    compileOnly files("${packModsDir}/citadelup-0.1.9.jar") // citadel
+    compileOnly files("${packModsDir}/collectorsreap-1.21.1-1.5.5.jar") // collectors-reap
+    compileOnly files("${packModsDir}/ConstructionWandsRevived-1.21.1-4.0.5-NeoForge.jar") // constructionwand
+    compileOnly files("${packModsDir}/cosmopolitan-1.5.6-neoforge-1.21.1.jar") // cosmopolitan
+    compileOnly files("${packModsDir}/create_bitterballen+1.21.1-1.0.4.jar") // create-bitterballen
+    compileOnly files("${packModsDir}/create-central-kitchen-2.6.2b.jar") // create-central-kitchen
+    compileOnly files("${packModsDir}/createdieselgenerators-1.21.1-1.3.15.jar") // create-diesel-generators
+    compileOnly files("${packModsDir}/CreateDragonsPlus-1.11.9.jar") // create-dragons-plus
+    compileOnly files("${packModsDir}/create-enchantment-industry-2.5.4.jar") // create-enchantment-industry
+    compileOnly files("${packModsDir}/fluidlogistics-1.3.2-mc1.21.1.jar") // create-fluidlogistics
+    compileOnly files("${packModsDir}/create-integrated-farming-1.2.6.jar") // create-integrated-farming
+    compileOnly files("${packModsDir}/create_ratatouille-1.21.1-1.4.0.jar") // create-ratatouille
+    compileOnly files("${packModsDir}/createaddition-1.5.10.jar") // createaddition
+    compileOnly files("${packModsDir}/cuisinedelight-1.2.10.jar") // cuisine-delight
+    compileOnly files("${packModsDir}/culturaldelights-1.21.1-0.18.1.jar") // cultural-delights
+    compileOnly files("${packModsDir}/displaydelight-1.7.0.jar") // display-delight
+    compileOnly files("${packModsDir}/neoforge-dungeonsdelight-1.21.1-1.4.6.jar") // dungeons-delight
+    compileOnly files("${packModsDir}/ElysiumAPI-1.21.1-2.0.1.jar") // elysium-api
+    compileOnly files("${packModsDir}/farmersrespite-1.21.1-3.0.1.jar") // farmers-respite
+    compileOnly files("${packModsDir}/framework-neoforge-1.21.1-0.13.11.jar") // framework
+    compileOnly files("${packModsDir}/[果园乐事] fruitsdelight-1.2.14.jar") // fruits-delight
+    compileOnly files("${packModsDir}/ftb-library-neoforge-2101.1.39.jar") // ftb-library-forge
+    compileOnly files("${packModsDir}/ftb-ranks-neoforge-2101.1.5.jar") // ftb-ranks-forge
+    compileOnly files("${packModsDir}/ftb-ultimine-neoforge-2101.1.15.jar") // ftb-ultimine-forge
+    compileOnly files("${packModsDir}/functionalstorage-1.21.1-1.5.7.jar") // functionalstorage
+    compileOnly files("${packModsDir}/IceAndFireCE-2.0-beta.16-1.21.1-neoforge.jar") // ice-and-fire-dragons
+    compileOnly files("${packModsDir}/irons_lib-1.21.1-2.4.0.jar") // irons-lib
+    compileOnly files("${packModsDir}/irons_spellbooks-1.21.1-3.16.3.jar") // irons-spells-n-spellbooks
+    compileOnly files("${packModsDir}/Jadens-Nether-Expansion-2.4.1.jar") // jadens-nether-expansion
+    compileOnly files("${packModsDir}/kaleidoscopetavern-1.2.0-neoforge+mc1.21.1.jar") // kaleidoscope-tavern
+    compileOnly files("${packModsDir}/moonlight-1.21.1-3.7.2-neoforge.jar") // moonlight
+    compileOnly files("${packModsDir}/more_mod_tetra-1.21-1.21.1-2.4.22.jar") // more_mod_tetra
+    compileOnly files("${packModsDir}/mutil-1.21.1-7.0.0.jar") // mutil
+    compileOnly files("${packModsDir}/MyNethersDelight-1.21.1-1.10.4.1.jar") // my-nethers-delight
+    compileOnly files("${packModsDir}/northeast_china_delight-4.1.0-1.21.1.jar") // northeast-china-delight
+    compileOnly files("${packModsDir}/Placebo-1.21.1-9.9.4.jar") // placebo
+    compileOnly files("${packModsDir}/player-animation-lib-forge-2.0.4+1.21.1.jar") // player-animation-lib
+    compileOnly files("${packModsDir}/refurbished_furniture-neoforge-1.21.1-1.0.22.jar") // refurbished-furniture
+    compileOnly files("${packModsDir}/neoforge-runiclib-1.21.1-5.0.7.jar") // runiclib
+    compileOnly files("${packModsDir}/solcarrot-1.21.1-1.16.6.jar") // solcarrot
+    compileOnly files("${packModsDir}/sophisticatedbackpacks-1.21.1-3.26.19.2243.jar") // sophisticated-backpacks
+    compileOnly files("${packModsDir}/sophisticatedcore-1.21.1-1.5.25.2451.jar") // sophisticated-core
+    compileOnly files("${packModsDir}/supplementaries-1.21.1-4.0.2-neoforge.jar") // supplementaries
+    compileOnly files("${packModsDir}/titanium-1.21-4.0.52.jar") // titanium
+    compileOnly files("${packModsDir}/[1.3support]trailandtales_delight-2.40.jar") // trail-tales-delight
+    compileOnly files("${packModsDir}/youkaishomecoming-4.2.1.jar") // youkais-homecoming
+    compileOnly files("${packModsDir}/Northstar-0.6.1+1.21.1.jar") // northstar
+}
 }
