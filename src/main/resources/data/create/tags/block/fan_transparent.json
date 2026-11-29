@@ -1,5 +1,6 @@
 {
   "values": [
-    "#createdelightcore:fan_processing_catalysts/freezing"
+    "createdelightcore:snowman_cooler",
+    "createdelightcore:empty_snowman_cooler"
   ]
 }
