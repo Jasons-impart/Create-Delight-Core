@@ -6,9 +6,6 @@ import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.DrinkBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.BarrelRecipe;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.logistics.depot.DepotBehaviour;
-import com.simibubi.create.content.logistics.depot.DepotBlockEntity;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
@@ -17,7 +14,6 @@ import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.Tavern
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelBatch;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelFluidOutput;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernQuality;
-import io.github.jasonsimpart.createdelightcore.mixin.create.DepotOutputBufferAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -141,7 +137,7 @@ public class TavernFluidOutputGameTests {
     }
 
     @GameTest(template = "humidity_regulator_empty")
-    public static void pipeAndDepotShareLegacyStockAndPersistTheExactRemainder(GameTestHelper helper) {
+    public static void pipePersistsTheExactRemainderOfMigratedStock(GameTestHelper helper) {
         if (!ModList.get().isLoaded("creategearsandtavern")) { helper.succeed(); return; }
         var relative = new BlockPos(3, 1, 3);
         var barrel = barrel(helper, relative);
@@ -177,41 +173,15 @@ public class TavernFluidOutputGameTests {
                         && QualityFoodFluidsApi.getQuality(served) == Quality.GOLD,
                 "Aging upgrades only the wine still in the tank");
 
-        var depotPosition = new BlockPos(1, 1, 1);
-        helper.setBlock(depotPosition, AllBlocks.DEPOT.getDefaultState());
-        var depot = (DepotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(depotPosition));
-        var buffer = ((DepotOutputBufferAccessor) depot.getBehaviour(DepotBehaviour.TYPE)).createdelightcore$getProcessingOutputBuffer();
-        for (int slot = 0; slot < buffer.getSlots(); slot++) buffer.setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
-        var tapPos = depot.getBlockPos().above();
-        depot.setHeldItem(new ItemStack(Items.GLASS_BOTTLE, 2));
-        helper.assertTrue(!barrel.canTapExtract(helper.getLevel(), tapPos, null), "A full buffer blocks the stacked carrier");
-        barrel.doTapExtract(helper.getLevel(), tapPos);
-        helper.assertTrue(depot.getHeldItem().getCount() == 2 && pipe.getFluidInTank(0).getAmount() == 3900,
-                "A blocked depot preserves both bottles and liquid");
-        buffer.setStackInSlot(0, ItemStack.EMPTY);
-        barrel.doTapExtract(helper.getLevel(), tapPos);
-        helper.assertTrue(depot.getHeldItem().is(Items.GLASS_BOTTLE) && depot.getHeldItem().getCount() == 1
-                        && buffer.getStackInSlot(0).is(recipe.result().getItem())
-                        && QualityUtils.getQuality(buffer.getStackInSlot(0)) == Quality.DIAMOND,
-                "Freeing one slot resumes transfer to the buffer and consumes one carrier");
-        for (int bottle = 0; bottle < 14; bottle++) {
-            depot.setHeldItem(new ItemStack(Items.GLASS_BOTTLE));
-            helper.assertTrue(barrel.canTapExtract(helper.getLevel(), depot.getBlockPos().above(), null),
-                    "A full serving allows a glass bottle on the depot");
-            barrel.doTapExtract(helper.getLevel(), depot.getBlockPos().above());
-            var filled = depot.getHeldItem();
-            helper.assertTrue(filled.is(recipe.result().getItem()) && QualityUtils.getQuality(filled) == Quality.DIAMOND
-                            && filled.getOrCreateTag().getString("Producer").equals("shared-stock")
-                            && !filled.getOrCreateTag().contains("BrewLevel"), "Bottling keeps the original assembled item");
-        }
-        depot.setHeldItem(new ItemStack(Items.GLASS_BOTTLE));
+        helper.assertTrue(pipe.drain(3750, FluidAction.EXECUTE).getAmount() == 3750,
+                "A pipe can leave less liquid than one serving");
         barrel.load(barrel.saveWithoutMetadata());
-        helper.assertTrue(!barrel.canTapExtract(helper.getLevel(), depot.getBlockPos().above(), null)
-                        && pipe.getFluidInTank(0).getAmount() == 150, "A reload preserves the fraction below one serving");
-        barrel.doTapExtract(helper.getLevel(), depot.getBlockPos().above());
-        helper.assertTrue(depot.getHeldItem().is(Items.GLASS_BOTTLE) && pipe.drain(600, FluidAction.EXECUTE).getAmount() == 150
+        helper.assertTrue(pipe.getFluidInTank(0).getAmount() == 150
+                        && QualityFoodFluidsApi.getQuality(pipe.getFluidInTank(0)) == Quality.DIAMOND,
+                "A reload preserves the exact remainder and its quality");
+        helper.assertTrue(pipe.drain(600, FluidAction.EXECUTE).getAmount() == 150
                         && barrel.getBrewLevel() == 0 && ((TavernBarrelAccess) barrel).createdelightcore$getQualityBatch() == null,
-                "The sixteenth bottle is rejected and a pipe can finish the batch");
+                "A pipe can finish the batch with the exact remainder");
         helper.succeed();
     }
 

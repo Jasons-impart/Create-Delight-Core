@@ -1,5 +1,6 @@
 package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 
+import de.cadentem.quality_food.util.QualityUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -8,7 +9,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,38 +22,23 @@ import java.util.Set;
 
 /** Startup configuration shared by consumption, tooltips and client-only JEED recipes. */
 public final class AlcoholDrinks {
-    public static final int MAX_AMPLIFIER = 4;
+    public static final int STANDARD_DURATION = 30 * 20;
+    private static final ResourceLocation DRUNK = id("youkaishomecoming:drunk");
+    private static final ResourceLocation SOBER = id("youkaishomecoming:sober");
     private static final Map<String, Profile> PROFILES = new LinkedHashMap<>();
     private static final Set<String> FLUIDS = new LinkedHashSet<>();
 
     private AlcoholDrinks() {}
 
-    /** Sources are item IDs or #item tags. Capture native drunk/tipsy before FoodBuilder removes them. */
-    public static void registerDrink(String source, int duration, int amplifier) {
-        id(source.startsWith("#") ? source.substring(1) : source);
-        if (duration <= 0 || amplifier < 0 || amplifier > MAX_AMPLIFIER) {
-            throw new IllegalArgumentException("Invalid alcohol dose for " + source);
-        }
+    /** Sources are item IDs or #item tags. The duration is in ticks. */
+    public static void registerDrink(String source, int duration) {
+        ResourceLocation sourceId = id(source.startsWith("#") ? source.substring(1) : source);
+        if (duration <= 0) throw new IllegalArgumentException("Invalid alcohol dose for " + source);
         if (PROFILES.containsKey(source)) return;
-        if (!source.startsWith("#")) {
-            Item item = ForgeRegistries.ITEMS.getValue(id(source));
-            if (item == null) throw new IllegalArgumentException("Unknown alcohol item: " + source);
-            var food = item.getFoodProperties();
-            if (food != null) {
-                for (String effect : List.of("youkaishomecoming:drunk", "brewinandchewin:tipsy")) {
-                    var original = food.getEffects().stream()
-                            .map(pair -> pair.getFirst())
-                            .filter(instance -> id(effect).equals(ForgeRegistries.MOB_EFFECTS.getKey(instance.getEffect())))
-                            .findFirst();
-                    if (original.isPresent()) {
-                        duration = original.get().getDuration();
-                        amplifier = Math.min(MAX_AMPLIFIER, original.get().getAmplifier());
-                        break;
-                    }
-                }
-            }
+        if (!source.startsWith("#") && !ForgeRegistries.ITEMS.containsKey(sourceId)) {
+            throw new IllegalArgumentException("Unknown alcohol item: " + source);
         }
-        PROFILES.put(source, new Profile(source, duration, amplifier));
+        PROFILES.put(source, new Profile(source, duration));
     }
 
     public static void registerBonus(String source, String effect, int duration, int amplifier) {
@@ -89,10 +77,11 @@ public final class AlcoholDrinks {
     /** New instances are essential: native effect application may mutate instances. */
     public static List<MobEffectInstance> effects(ItemStack stack) {
         Profile profile = profile(stack);
-        MobEffect drunk = effect("youkaishomecoming:drunk");
-        if (profile == null || drunk == null) return List.of();
+        if (profile == null) return List.of();
+        MobEffectInstance dose = drunkDose(stack, profile.duration);
+        if (dose == null) return List.of();
         List<MobEffectInstance> result = new ArrayList<>();
-        result.add(new MobEffectInstance(drunk, profile.duration, profile.amplifier));
+        result.add(dose);
         for (Bonus bonus : profile.bonuses) {
             MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(bonus.effect);
             if (effect != null) result.add(new MobEffectInstance(effect, bonus.duration, bonus.amplifier));
@@ -124,24 +113,46 @@ public final class AlcoholDrinks {
         return profile;
     }
 
-    /** Called exactly once, after the native drink has applied its other effects and returned its container. */
+    @Nullable
+    public static MobEffectInstance drunkDose(ItemStack stack, int duration) {
+        MobEffect drunk = ForgeRegistries.MOB_EFFECTS.getValue(DRUNK);
+        if (drunk == null) return null;
+        int amplifier = 3;
+        if (ModList.get().isLoaded("quality_food")) {
+            amplifier = switch (QualityUtils.getQuality(stack)) {
+                case IRON -> 2;
+                case GOLD -> 1;
+                case DIAMOND -> 0;
+                default -> 3;
+            };
+        }
+        return new MobEffectInstance(drunk, duration, amplifier);
+    }
+
+    /** Called once, after the native drink has applied its effects and returned its container. */
     public static void consume(List<MobEffectInstance> effects, LivingEntity consumer) {
         if (consumer.level().isClientSide || effects.isEmpty()) return;
-        MobEffectInstance dose = effects.get(0);
-        MobEffect drunk = dose.getEffect();
-        MobEffect sober = effect("youkaishomecoming:sober");
-        MobEffectInstance current = consumer.getEffect(drunk);
-        if ((sober == null || !consumer.hasEffect(sober))
-                && (current == null || current.getAmplifier() < MAX_AMPLIFIER)) {
-            int duration = current == null || current.isInfiniteDuration() ? dose.getDuration()
-                    : Math.min(dose.getDuration(), current.getDuration());
-            int amplifier = current == null ? dose.getAmplifier()
-                    : Math.min(MAX_AMPLIFIER, current.getAmplifier() + dose.getAmplifier() + 1);
-            // Remove hidden lower-level effects as well; they must never resume after a short higher dose.
-            if (current != null) consumer.removeEffect(drunk);
-            consumer.addEffect(new MobEffectInstance(drunk, duration, amplifier));
-        }
+        applyDrunk(effects.get(0), consumer);
         for (int i = 1; i < effects.size(); i++) consumer.addEffect(new MobEffectInstance(effects.get(i)));
+    }
+
+    public static void applyDrunk(MobEffectInstance dose, LivingEntity consumer) {
+        if (consumer.level().isClientSide) return;
+        MobEffect sober = ForgeRegistries.MOB_EFFECTS.getValue(SOBER);
+        if (sober != null && consumer.hasEffect(sober)) return;
+        MobEffect drunk = dose.getEffect();
+        MobEffectInstance current = consumer.getEffect(drunk);
+        if (current != null) {
+            int currentLevel = current.getAmplifier();
+            int doseLevel = dose.getAmplifier();
+            if (currentLevel > doseLevel) return;
+            if (currentLevel == doseLevel && (current.isInfiniteDuration()
+                    || (!dose.isInfiniteDuration() && current.getDuration() >= dose.getDuration()))) return;
+
+            // Replace the entire effect chain so a previous dose cannot resume later.
+            consumer.removeEffect(drunk);
+        }
+        consumer.addEffect(new MobEffectInstance(drunk, dose.getDuration(), dose.getAmplifier()));
     }
 
     private static ResourceLocation id(String value) {
@@ -150,19 +161,16 @@ public final class AlcoholDrinks {
         return id;
     }
 
-    private static MobEffect effect(String value) { return ForgeRegistries.MOB_EFFECTS.getValue(id(value)); }
 
     private static final class Profile {
         final TagKey<Item> tag;
         final int duration;
-        final int amplifier;
         final List<Bonus> bonuses = new ArrayList<>();
         final List<Bonus> nativeTooltips = new ArrayList<>();
 
-        Profile(String source, int duration, int amplifier) {
+        Profile(String source, int duration) {
             this.tag = source.startsWith("#") ? TagKey.create(Registries.ITEM, id(source.substring(1))) : null;
             this.duration = duration;
-            this.amplifier = amplifier;
         }
     }
 

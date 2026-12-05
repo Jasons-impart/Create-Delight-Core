@@ -84,19 +84,11 @@ QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <
 
 森罗六种果汁及桶沿用原生注册，保留 QF／QFF 支持标签。Forge `FluidBucketWrapper` 通用品质往返由 QFF 负责修复；CDC 不注册替代桶、不添加果汁桶 OEI 映射或专用桶 Mixin。六果汁四档品质的原生桶往返已通过当前本地 QFF 构建回归，CDC 继续保留该回归测试。
 
-## 龙头与 Create 置物台
-
-`BarrelTapDepotMixin` 在原生 `canTapExtract` 的酿造、成品及配方容器检查之后识别龙头正下方的 `create:depot`，并在 `transform` 中将一次出酒交给 `TavernTapDepot`。开阀和结束出酒的时机继续由森罗龙头控制，不增加 tick 轮询；只在森罗与 Create 同时加载时应用。
-
-置物台持物必须匹配当前酒桶配方的 `carrier`，一次消耗一个容器和一瓶酒。通过公开的 `TransportedItemStackHandlerBehaviour` 加工回调取得真实持物：单个容器原位变为成品，堆叠容器用 `convertToAndLeaveHeld` 留下余瓶，酒进入 Create 原有产物缓冲；其标脏、同步和存档由 Create 负责。通过 `create.DepotOutputBufferAccessor` 取得真实加工缓冲，调用 `ItemHandlerHelper.insertItemStacked(buffer, preview, true)` 模拟整瓶插入，计入槽位上限、酒品质及全部 NBT；缓冲已有产物仍可继续叠加或使用空槽，只有下一瓶放不下时暂停。单个容器原位转换，不要求加工缓冲腾出空间。Create 的加工溢出路径会把余物掉落到世界，不能仅按总数量余量判断容量。开阀后到出酒前再次检查容器及缓冲，阻塞或空提取不扣容器；置物台分支无法接酒时仍允许原生地面容器检查。
-
-物品模式沿用原生配方及旧醋存档的成品模板，通过 `extractOneOutput` 取一份。流体模式用批次保存的成品模板、瓶器和当前 QFF 品质预览，置物台接收该瓶后扣除对应毫升数。首轮实现覆盖四档品质、连续缓冲、单瓶替换、容器变化和初酿禁取，测试入口为 `TavernTapDepotGameTests`。
-
 ## 成品罐与固定酒瓶
 
 `TavernBarrelFluidOutput` 根据 `BarrelRecipe.assemble` 的实际结果、配方瓶器和单份量选择成品罐。CGT 1.2.0 原生饮品使用其目录与 `DrinkFluidConversions.fromItem`。固定外部成品通过 `ItemFluidContainers` 查表。转换失败或总量超过 4,000 mB 时使用物品输出，日志带配方 ID 和物品 ID。
 
-批次 NBT v4 保存初酿与陈酿、组装份数、每份毫升数、单件原成品、瓶器、流体及余量。初酿结束后写入成品罐，陈酿只更新剩余酒液品质。旧批次在服务端加载配方和标签后校验并迁移，已开始的批次使用保存的瓶器与模板。CGT 的 Forge/Create 入口由 `CgtBarrelVisibilityMixin` 和 `CgtBarrelDrainMixin` 接到成品罐，龙头、地面容器和置物台按整瓶扣同一份库存。Jade 与交互提示显示实际毫升和完整瓶数。
+批次 NBT v4 保存初酿与陈酿、组装份数、每份毫升数、单件原成品、瓶器、流体及余量。初酿结束后写入成品罐，陈酿只更新剩余酒液品质。旧批次在服务端加载配方和标签后校验并迁移，已开始的批次使用保存的瓶器与模板。CGT 的 Forge/Create 入口由 `CgtBarrelVisibilityMixin` 和 `CgtBarrelDrainMixin` 接到成品罐，龙头为地面容器装瓶时从同一份库存按整瓶扣除。Jade 与交互提示显示完整瓶数、品质和陈酿进度。
 
 父包 KJS 从 `CDAlcoholDrinks` 提交固定流体、液量和空容器 ID。CDC 在 `FMLLoadCompleteEvent.enqueueWork` 解析并冻结，已创建的物品栈在查询能力时获取规则。Forge 原生能力优先，首次冻结用独立栈诊断差异。妖怪归家的原生杯可能返碗或竹子。固定能力只排出完整一份，`EXECUTE` 后由 `getContainer()` 提供单件空容器。处理堆叠时先分出一件。
 

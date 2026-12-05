@@ -1,5 +1,7 @@
 package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 
+import de.cadentem.quality_food.core.Quality;
+import de.cadentem.quality_food.util.QualityUtils;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -7,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
@@ -15,6 +18,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
 
 @GameTestHolder(CreateDelightCore.MODID)
 @PrefixGameTestTemplate(false)
@@ -45,7 +50,7 @@ public class AlcoholGameTests {
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
     public static void fireAleTooltipsMatchItsNativeEffectsWithoutDoubleApplying(GameTestHelper helper) {
         String source = "irons_spellbooks:fire_ale";
-        AlcoholDrinks.registerDrink(source, 2000, 0);
+        AlcoholDrinks.registerDrink(source, AlcoholDrinks.STANDARD_DURATION);
         AlcoholDrinks.registerTooltipEffect(source, "minecraft:nausea", 100, 3);
         AlcoholDrinks.registerTooltipEffect(source, "minecraft:fire_resistance", 900, 0);
         AlcoholDrinks.registerTooltipEffect(source, "minecraft:haste", 900, 2);
@@ -71,28 +76,84 @@ public class AlcoholGameTests {
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
-    public static void genericCompletionKeepsInitialStrengthAndStacksByDose(GameTestHelper helper) {
-        AlcoholDrinks.registerDrink("minecraft:honey_bottle", 2400, 2);
+    public static void managedDrunkMatchesQualityTooltipAndDamage(GameTestHelper helper) {
+        AlcoholDrinks.registerDrink("minecraft:honey_bottle", AlcoholDrinks.STANDARD_DURATION);
+        var player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        try {
+            for (Quality quality : List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+                player.removeAllEffects();
+                double baseDamage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                var drink = honeyBottle(quality);
+                var tooltip = AlcoholDrinks.tooltipEffects(drink);
+                helper.assertTrue(tooltip.size() == 1, "Every serving shows one managed dose");
+                int amplifier = 3 - quality.level();
+                assertDrunk(helper, tooltip.get(0), 600, amplifier);
+
+                var result = drink.finishUsingItem(helper.getLevel(), player);
+                helper.assertTrue(result.is(Items.GLASS_BOTTLE), "Keep the native empty container");
+                assertDrunk(helper, player.getEffect(effect("drunk")), 600, amplifier);
+                helper.assertTrue(player.getAttributeValue(Attributes.ATTACK_DAMAGE) == baseDamage + amplifier + 1,
+                        "Keep Youkai's damage modifier");
+            }
+        } finally {
+            player.removeAllEffects();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void refillUsesTheHigherLevelAndItsDuration(GameTestHelper helper) {
+        AlcoholDrinks.registerDrink("minecraft:honey_bottle", AlcoholDrinks.STANDARD_DURATION);
         var consumer = EntityType.COW.create(helper.getLevel());
-        var dose = new ItemStack(Items.HONEY_BOTTLE);
-        var result = dose.finishUsingItem(helper.getLevel(), consumer);
-        helper.assertTrue(result.is(Items.GLASS_BOTTLE), "Keep the native empty container");
-        assertDrunk(helper, consumer.getEffect(effect("drunk")), 2400, 2);
-        consumer.removeEffect(effect("drunk"));
-        consumer.addEffect(new MobEffectInstance(effect("drunk"), 800));
-        new ItemStack(Items.HONEY_BOTTLE).finishUsingItem(helper.getLevel(), consumer);
-        assertDrunk(helper, consumer.getEffect(effect("drunk")), 800, 3);
-        new ItemStack(Items.HONEY_BOTTLE).finishUsingItem(helper.getLevel(), consumer);
-        assertDrunk(helper, consumer.getEffect(effect("drunk")), 800, 4);
-        var capped = consumer.getEffect(effect("drunk"));
-        new ItemStack(Items.HONEY_BOTTLE).finishUsingItem(helper.getLevel(), consumer);
-        helper.assertTrue(capped == consumer.getEffect(effect("drunk")), "Do not replace or refresh at V");
+        var drunk = effect("drunk");
+
+        consumer.addEffect(new MobEffectInstance(drunk, 200, 3));
+        var strongerCurrent = consumer.getEffect(drunk);
+        AlcoholDrinks.applyDrunk(AlcoholDrinks.drunkDose(honeyBottle(Quality.DIAMOND), 3600), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), 200, 3);
+        helper.assertTrue(consumer.getEffect(drunk) == strongerCurrent, "Keep the current dose when a weaker drink lasts longer");
+
+        consumer.removeAllEffects();
+        consumer.addEffect(new MobEffectInstance(drunk, 2400, 0));
+        honeyBottle(Quality.NONE).finishUsingItem(helper.getLevel(), consumer);
+        var strongerRefill = consumer.getEffect(drunk);
+        assertDrunk(helper, strongerRefill, 600, 3);
+        for (int tick = 0; tick < 600; tick++) strongerRefill.tick(consumer, () -> {});
+        helper.assertTrue(strongerRefill.getDuration() == 0, "The weaker old dose cannot resume");
+
+        consumer.removeAllEffects();
+        consumer.addEffect(new MobEffectInstance(drunk, 200, 4));
+        honeyBottle(Quality.NONE).finishUsingItem(helper.getLevel(), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), 200, 4);
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void equalLevelRefillUsesTheLongerDuration(GameTestHelper helper) {
+        AlcoholDrinks.registerDrink("minecraft:honey_bottle", AlcoholDrinks.STANDARD_DURATION);
+        var consumer = EntityType.COW.create(helper.getLevel());
+        var drunk = effect("drunk");
+
+        consumer.addEffect(new MobEffectInstance(drunk, 200, 0));
+        honeyBottle(Quality.DIAMOND).finishUsingItem(helper.getLevel(), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), 600, 0);
+
+        consumer.addEffect(new MobEffectInstance(drunk, 2400, 0));
+        honeyBottle(Quality.DIAMOND).finishUsingItem(helper.getLevel(), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), 2400, 0);
+
+        consumer.removeAllEffects();
+        consumer.addEffect(new MobEffectInstance(drunk, -1, 0));
+        honeyBottle(Quality.DIAMOND).finishUsingItem(helper.getLevel(), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), -1, 0);
+        honeyBottle(Quality.NONE).finishUsingItem(helper.getLevel(), consumer);
+        assertDrunk(helper, consumer.getEffect(drunk), 600, 3);
         helper.succeed();
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
     public static void soberBlocksOnlyTheAdditionalDrunkenness(GameTestHelper helper) {
-        AlcoholDrinks.registerDrink("minecraft:golden_apple", 2000, 0);
+        AlcoholDrinks.registerDrink("minecraft:golden_apple", AlcoholDrinks.STANDARD_DURATION);
         var consumer = EntityType.COW.create(helper.getLevel());
         consumer.addEffect(new MobEffectInstance(effect("sober"), 600));
         new ItemStack(Items.GOLDEN_APPLE).finishUsingItem(helper.getLevel(), consumer);
@@ -102,10 +163,10 @@ public class AlcoholGameTests {
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
-    public static void nativeYoukaiDoseIsCapturedBeforeFoodBuilderRemoval(GameTestHelper helper) throws Exception {
+    public static void nativeYoukaiDrunkIsReplacedByTheQualityDose(GameTestHelper helper) throws Exception {
         var item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("youkaishomecoming:scarlet_mist"));
         helper.assertTrue(item != null, "Load real Youkai drink fixture");
-        AlcoholDrinks.registerDrink("youkaishomecoming:scarlet_mist", 2000, 0);
+        AlcoholDrinks.registerDrink("youkaishomecoming:scarlet_mist", AlcoholDrinks.STANDARD_DURATION);
         // Simulate startup's removal without making the Core test runtime depend on KubeJS.
         var original = item.getFoodProperties();
         var builder = new FoodProperties.Builder().nutrition(original.getNutrition()).saturationMod(original.getSaturationModifier());
@@ -119,18 +180,21 @@ public class AlcoholGameTests {
                 .filter(candidate -> candidate.getType() == FoodProperties.class).findFirst().orElseThrow();
         field.setAccessible(true);
         field.set(item, builder.build());
-        var consumer = EntityType.COW.create(helper.getLevel());
-        new ItemStack(item).finishUsingItem(helper.getLevel(), consumer);
-        assertDrunk(helper, consumer.getEffect(effect("drunk")), 1200, 1);
-        helper.assertTrue(consumer.hasEffect(effect("youkaified")), "Keep the drink's other native effect");
-        consumer.removeEffect(effect("drunk"));
-        consumer.addEffect(new MobEffectInstance(effect("drunk"), 200));
-        new ItemStack(item).finishUsingItem(helper.getLevel(), consumer);
-        var upgraded = consumer.getEffect(effect("drunk"));
-        assertDrunk(helper, upgraded, 200, 2);
-        for (int i = 0; i < 200; i++) upgraded.tick(consumer, () -> {});
-        helper.assertTrue(upgraded.getDuration() == 0, "No native or hidden lower-level drunkenness may resume");
+        try {
+            var consumer = EntityType.COW.create(helper.getLevel());
+            new ItemStack(item).finishUsingItem(helper.getLevel(), consumer);
+            assertDrunk(helper, consumer.getEffect(effect("drunk")), 600, 3);
+            helper.assertTrue(consumer.hasEffect(effect("youkaified")), "Keep the drink's other native effect");
+        } finally {
+            field.set(item, original);
+        }
         helper.succeed();
+    }
+
+    private static ItemStack honeyBottle(Quality quality) {
+        var drink = new ItemStack(Items.HONEY_BOTTLE);
+        if (quality != Quality.NONE) QualityUtils.applyQuality(drink, quality);
+        return drink;
     }
 
     private static MobEffect effect(String name) {

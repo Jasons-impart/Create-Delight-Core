@@ -16,6 +16,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.CocktailBlockItem;
+import com.mojang.datafixers.util.Pair;
 import de.cadentem.quality_food.capability.LevelData;
 import com.github.ysbbbbbb.kaleidoscopetavern.util.FluidUtils;
 import de.cadentem.quality_food.core.Quality;
@@ -481,7 +482,10 @@ public class TavernQualityGameTests {
     public static void tavernDrinkingAndTooltipUseQfScaledOrdinaryEffects(GameTestHelper helper) {
         var item = wine().getItem();
         var previous = DrinkEffectDataReloadListener.INSTANCE.get(item);
-        var ordinary = List.of(new DrinkEffectData.Entry(MobEffects.MOVEMENT_SPEED, 60, 0, 1),
+        var tipsy = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse("kaleidoscope_tavern:slightly_tipsy"));
+        var drunk = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse("youkaishomecoming:drunk"));
+        var ordinary = List.of(new DrinkEffectData.Entry(tipsy, 120, 4, 1),
+                new DrinkEffectData.Entry(MobEffects.MOVEMENT_SPEED, 60, 0, 1),
                 new DrinkEffectData.Entry(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, 1));
         var elite = List.of(new DrinkEffectData.Entry(MobEffects.DAMAGE_BOOST, 300, 10, 1));
         DrinkEffectDataReloadListener.INSTANCE.put(item,
@@ -495,17 +499,24 @@ public class TavernQualityGameTests {
                 var bottle = TavernQuality.qualify(wine(), quality);
                 var base = new FoodProperties.Builder().effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200), 1)
                         .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1200, 3), 1).build();
-                var expected = FoodUtils.handleFoodProperties(bottle, base).getEffects();
-                helper.assertTrue(TavernQuality.effects(bottle).equals(expected), "Use QF's own effect scaling and probabilities");
+                var expected = new ArrayList<>(FoodUtils.handleFoodProperties(bottle, base).getEffects());
+                expected.add(Pair.of(new MobEffectInstance(drunk, 600, 3 - quality.level()), 1.0F));
+                helper.assertTrue(TavernQuality.effects(bottle).equals(expected), "Scale companion effects and use a standard Drunk dose");
                 ((com.github.ysbbbbbb.kaleidoscopetavern.item.DrinkBlockItem) item)
                         .finishUsingItem(bottle.copy(), helper.getLevel(), player);
                 helper.assertTrue(!player.hasEffect(MobEffects.DAMAGE_BOOST), "Never use native high-grade effects for new wine");
+                helper.assertTrue(!player.hasEffect(tipsy), "The Drunk dose replaces native Slightly Tipsy");
                 for (var entry : expected) {
                     if (entry.getSecond() >= 1) helper.assertTrue(entry.getFirst().equals(player.getEffect(entry.getFirst().getEffect())),
                             "Native drink action applies guaranteed QF-scaled effects exactly once");
                 }
                 List<Component> tooltip = new ArrayList<>();
                 item.appendHoverText(bottle, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
+                var drunkName = Component.translatable(drunk.getDescriptionId()).getString();
+                var tipsyName = Component.translatable(tipsy.getDescriptionId()).getString();
+                helper.assertTrue(tooltip.stream().anyMatch(line -> line.getString().contains(drunkName))
+                                && tooltip.stream().noneMatch(line -> line.getString().contains(tipsyName)),
+                        "Show Drunk as the standardized wine effect");
                 helper.assertTrue(tooltip.stream().noneMatch(line -> translation(line).equals("tooltip.kaleidoscope_tavern.bottle_block.brew_level")),
                         "New bottle tooltips have no native quality line");
             }
@@ -732,6 +743,53 @@ public class TavernQualityGameTests {
                 else DrinkEffectDataReloadListener.INSTANCE.put(item, previous);
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void tavernMysteryAndInheritedTipsyUseStandardDrunkDoses(GameTestHelper helper) {
+        var tipsy = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse("kaleidoscope_tavern:slightly_tipsy"));
+        var drunk = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse("youkaishomecoming:drunk"));
+        var inherited = List.of(new DrinkEffectData.Entry(tipsy, 72, 2, 1),
+                new DrinkEffectData.Entry(MobEffects.NIGHT_VISION, 20, 0, 1));
+        var mystery = new ItemStack(ModItems.MYSTERY_COCKTAIL.get());
+        var signature = new ItemStack(ModItems.SIGNATURE_COCKTAIL.get());
+        SignatureCocktailBlockItem.setEffects(signature, inherited);
+        var drinker = EntityType.COW.create(helper.getLevel());
+        for (var template : List.of(mystery, signature)) {
+            int doseTicks = template.is(ModItems.MYSTERY_COCKTAIL.get()) ? 3600 : 600;
+            for (Quality quality : List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+                var cocktail = TavernQuality.qualify(template, quality);
+                var expected = new MobEffectInstance(drunk, doseTicks, 3 - quality.level());
+                var effects = TavernQuality.effects(cocktail);
+                helper.assertTrue(effects.stream().filter(entry -> entry.getFirst().getEffect() == drunk).count() == 1
+                                && effects.contains(Pair.of(expected, 1.0F))
+                                && effects.stream().noneMatch(entry -> entry.getFirst().getEffect() == tipsy),
+                        "One quality-matched Drunk dose for " + template.getItem() + " / " + quality);
+
+                drinker.removeAllEffects();
+                cocktail.copy().finishUsingItem(helper.getLevel(), drinker);
+                helper.assertTrue(expected.equals(drinker.getEffect(drunk)) && !drinker.hasEffect(tipsy),
+                        "Handheld cocktail applies the shown Drunk dose exactly once");
+
+                List<Component> tooltip = new ArrayList<>();
+                cocktail.getItem().appendHoverText(cocktail, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
+                var drunkName = Component.translatable(drunk.getDescriptionId()).getString();
+                helper.assertTrue(tooltip.stream().anyMatch(line -> line.getString().contains(drunkName)),
+                        "The cocktail tooltip displays Drunk");
+                if (cocktail.is(ModItems.SIGNATURE_COCKTAIL.get())) {
+                    helper.assertTrue(SignatureCocktailBlockItem.getEffects(cocktail).equals(inherited),
+                            "Keep the inherited effects in the stored cocktail");
+                }
+            }
+        }
+
+        var plainSignature = new ItemStack(ModItems.SIGNATURE_COCKTAIL.get());
+        SignatureCocktailBlockItem.setEffects(plainSignature, List.of(new DrinkEffectData.Entry(MobEffects.NIGHT_VISION, 20, 0, 1)));
+        drinker.removeAllEffects();
+        plainSignature.finishUsingItem(helper.getLevel(), drinker);
+        helper.assertTrue(drinker.hasEffect(MobEffects.NIGHT_VISION) && !drinker.hasEffect(drunk),
+                "A signature made solely from a potion applies only its inherited effect");
         helper.succeed();
     }
 
