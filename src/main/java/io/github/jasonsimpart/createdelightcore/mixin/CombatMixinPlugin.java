@@ -46,10 +46,6 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".quality_food.FoodEffectQualityMixin")) {
             return decide(mixinClassName, "quality_food");
         }
-        if (mixinClassName.endsWith(".kaleidoscopetavern.BarrelTapDepotMixin")
-                || mixinClassName.endsWith(".create.DepotOutputBufferAccessor")) {
-            return decide(mixinClassName, "kaleidoscope_tavern") && decide(mixinClassName, "create");
-        }
         if (mixinClassName.contains(".mixin.northeastchinadelight.")) {
             return decide(mixinClassName, "northeast_china_delight")
                     && decide(mixinClassName, "quality_food_fluids");

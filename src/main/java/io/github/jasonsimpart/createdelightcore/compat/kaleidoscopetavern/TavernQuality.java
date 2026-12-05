@@ -10,6 +10,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.DrinkBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.util.ColorUtils;
 import com.mojang.datafixers.util.Pair;
+import io.github.jasonsimpart.createdelightcore.compat.alcohol.AlcoholDrinks;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.FoodUtils;
 import de.cadentem.quality_food.util.QualityUtils;
@@ -28,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +41,8 @@ public final class TavernQuality {
     public static final TagKey<Item> EXTERNAL_FERMENTED_DRINKS = TagKey.create(Registries.ITEM,
             new ResourceLocation("createdelight", "tavern_fermented_drinks"));
     private static final String TEXT = "tooltip.createdelightcore.tavern.";
+    private static final ResourceLocation SLIGHTLY_TIPSY = ResourceLocation.parse("kaleidoscope_tavern:slightly_tipsy");
+    private static final int MYSTERY_DRUNK_DURATION = 180 * 20;
 
     private TavernQuality() {}
 
@@ -103,7 +107,6 @@ public final class TavernQuality {
         int count = fluidReady ? fluid.servings() : output.getCount();
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable("jade.plugin_kaleidoscope_tavern.item_and_count", name, count));
-        if (fluidReady) lines.add(Component.literal(fluid.amount() + " mB"));
         lines.add(qualityLine(batch.quality()));
         lines.add(agingLine(batch));
         return lines;
@@ -121,10 +124,16 @@ public final class TavernQuality {
         return String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
     }
 
-    /** Build an effect carrier, without making the bottle edible or adding nutrition. QF owns all scaling. */
     public static List<Pair<MobEffectInstance, Float>> effects(ItemStack stack) {
+        DrinkEffects drink = prepareEffects(stack);
+        if (drink.dose() == null) return drink.companions();
+        var effects = new ArrayList<>(drink.companions());
+        effects.add(Pair.of(drink.dose(), 1.0F));
+        return effects;
+    }
+
+    private static DrinkEffects prepareEffects(ItemStack stack) {
         var data = DrinkEffectDataReloadListener.INSTANCE.get(stack.getItem());
-        var base = new FoodProperties.Builder().nutrition(0).saturationMod(0);
         List<DrinkEffectData.Entry> entries = List.of();
         if (stack.getItem() instanceof SignatureCocktailBlockItem) {
             entries = SignatureCocktailBlockItem.getEffects(stack);
@@ -132,16 +141,32 @@ public final class TavernQuality {
             int level = isBarrelProduct(stack) ? NORMAL_BREW_LEVEL : 1;
             entries = data.effects().get(Math.min(level, data.effects().size()) - 1);
         }
+        MobEffectInstance dose = null;
+        if ((isQualityWine(stack) || stack.getItem() instanceof CocktailBlockItem)
+                && entries.stream().anyMatch(entry -> isTipsy(entry) && entry.probability() > 0)) {
+            int duration = stack.is(ModItems.MYSTERY_COCKTAIL.get())
+                    ? MYSTERY_DRUNK_DURATION : AlcoholDrinks.STANDARD_DURATION;
+            dose = AlcoholDrinks.drunkDose(stack, duration);
+        }
+
+        // The carrier passes companion effects through QF without scaling the standardized dose.
+        var base = new FoodProperties.Builder().nutrition(0).saturationMod(0);
         for (var entry : entries) {
+            if (dose != null && (isTipsy(entry) || entry.effect() == dose.getEffect())) continue;
             base.effect(() -> new MobEffectInstance(entry.effect(), entry.duration() * 20, entry.amplifier()),
                     entry.probability());
         }
-        return FoodUtils.handleFoodProperties(stack, base.build()).getEffects();
+        return new DrinkEffects(FoodUtils.handleFoodProperties(stack, base.build()).getEffects(), dose);
+    }
+
+    private static boolean isTipsy(DrinkEffectData.Entry entry) {
+        return SLIGHTLY_TIPSY.equals(ForgeRegistries.MOB_EFFECTS.getKey(entry.effect()));
     }
 
     public static void drink(ItemStack stack, LivingEntity consumer) {
         if (consumer.level().isClientSide) return;
-        for (var entry : effects(stack)) {
+        DrinkEffects drink = prepareEffects(stack);
+        for (var entry : drink.companions()) {
             if (consumer.getRandom().nextFloat() >= entry.getSecond()) continue;
             MobEffectInstance instance = entry.getFirst();
             if (instance.getEffect().isInstantenous()) {
@@ -150,6 +175,7 @@ public final class TavernQuality {
                 consumer.addEffect(new MobEffectInstance(instance));
             }
         }
+        if (drink.dose() != null) AlcoholDrinks.applyDrunk(drink.dose(), consumer);
     }
 
     public static void appendBottleTooltip(ItemStack stack, List<Component> tooltip) {
@@ -170,4 +196,6 @@ public final class TavernQuality {
             PotionUtils.addPotionTooltip(certain, tooltip, 1);
         }
     }
+
+    private record DrinkEffects(List<Pair<MobEffectInstance, Float>> companions, @Nullable MobEffectInstance dose) {}
 }

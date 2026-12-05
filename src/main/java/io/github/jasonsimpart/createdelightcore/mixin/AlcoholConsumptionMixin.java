@@ -13,6 +13,7 @@ public abstract class AlcoholConsumptionMixin {
     @WrapMethod(method = "finishUsingItem")
     private ItemStack createdelightcore$consumeAlcohol(Level level, LivingEntity consumer,
                                                        Operation<ItemStack> original) {
+        if (level.isClientSide) return original.call(level, consumer);
         var effects = AlcoholDrinks.effects((ItemStack) (Object) this);
         ItemStack result = original.call(level, consumer);
         AlcoholDrinks.consume(effects, consumer);
