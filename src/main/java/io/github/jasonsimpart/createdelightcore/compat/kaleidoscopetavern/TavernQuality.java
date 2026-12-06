@@ -4,6 +4,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.BarrelBlockEntity
 import com.github.ysbbbbbb.kaleidoscopetavern.datamap.resources.DrinkEffectDataReloadListener;
 import com.github.ysbbbbbb.kaleidoscopetavern.datamap.data.DrinkEffectData;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
+import com.github.ysbbbbbb.kaleidoscopetavern.init.tag.TagMod;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.CocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.DrinkBlockItem;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -49,6 +51,10 @@ public final class TavernQuality {
     public static boolean isQualityWine(ItemStack stack) {
         return isTavernItem(stack) && stack.getItem() instanceof DrinkBlockItem
                 && !stack.is(ModItems.VINEGAR.get()) && !stack.is(ModItems.WATERMELON_JUICE.get());
+    }
+
+    public static boolean isShakerBase(ItemStack stack) {
+        return stack.is(TagMod.COCKTAIL_INGREDIENT) && !(stack.getItem() instanceof PotionItem);
     }
 
     public static boolean isBarrelProduct(ItemStack stack) {

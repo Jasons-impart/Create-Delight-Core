@@ -68,6 +68,9 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
             return decide(mixinClassName, "dungeonsdelight") && decide(mixinClassName, "quality_food_fluids")
                     && (!mixinClassName.endsWith("MonsterPotWortJeiMixin") || decide(mixinClassName, "jei"));
         }
+        if (mixinClassName.contains(".mixin.farmersspell.")) {
+            return decide(mixinClassName, "farmers_spell") && decide(mixinClassName, "quality_food_fluids");
+        }
         if (mixinClassName.endsWith(".ironsspellbooks.FireAleContainerMixin")) {
             return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "brewinandchewin");
         }

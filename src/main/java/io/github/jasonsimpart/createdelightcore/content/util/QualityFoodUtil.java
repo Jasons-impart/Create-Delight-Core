@@ -6,6 +6,8 @@ import de.cadentem.quality_food.core.Modification;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import de.cadentem.quality_food.util.Utils;
+import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
+import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsCreateRules;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.util.RandomSource;
@@ -13,12 +15,29 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static de.cadentem.quality_food.util.QualityUtils.isValidQuality;
 
 public class QualityFoodUtil {
     private static final RandomSource RANDOM = RandomSource.create();
+
+    public static ItemStack rollPotOutputQuality(ItemStack result, IItemHandler inventory, int ingredientSlots,
+                                                 int servings) {
+        var inputs = new ArrayList<ItemStack>();
+        for (int slot = 0; slot < ingredientSlots; slot++) {
+            var input = inventory.getStackInSlot(slot);
+            if (!input.isEmpty()) inputs.add(input.copyWithCount(servings));
+        }
+        var quality = QualityFoodFluidsCreateRules.rollBasinQuality(inputs, List.of());
+        return QualityFoodFluidsCreateRules.applyItemOutputQuality(quality,
+                QualityFoodFluidsApi.clearItemQuality(result.copy()));
+    }
+
     public static void applyQuality(ItemStack stack, int count, double weight, @Nullable Player player) {
 
         if (count == 0) {
