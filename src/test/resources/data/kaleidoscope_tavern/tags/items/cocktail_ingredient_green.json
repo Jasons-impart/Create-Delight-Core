@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "youkaishomecoming:sparrow_sake",
+      "required": false
+    }
+  ]
+}

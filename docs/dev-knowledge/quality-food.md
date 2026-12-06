@@ -66,7 +66,11 @@ QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <
 
 ## 外部酒与酵母
 
-六款外部成品由 KJS 的 `createdelight:tavern_fermented_drinks` 标签明确接入 `TavernQuality.canAge/isBatchProduct`，复用已有待产出记录、初酿金品质上限、普通／铁／金 30／60／90 分钟单次陈酿和存档恢复；不扩大原生 `isBarrelProduct/isQualityWine`，因此外部物品不写 `BrewLevel`，仍使用原效果。标签不赋予外部酒调酒器支持。
+六款外部成品由 KJS 的 `createdelight:tavern_fermented_drinks` 标签明确接入 `TavernQuality.canAge/isBatchProduct`，复用已有待产出记录、初酿金品质上限、普通／铁／金 30／60／90 分钟单次陈酿和存档恢复；外部物品仍使用各自的原效果和标准 QF 品质。
+
+雪克杯使用森罗原生 `cocktail_ingredient` 标签识别基酒，并按实际投入的物品栈检查铁品质。原版药水沿用森罗的投料与玻璃瓶余物。外部基酒投料成功后优先使用原生合成余物，再查 `ItemFluidContainers` 的空容器。包侧增加外部基酒时只配置原生颜色标签。
+
+魔法烹饪锅的黄油与黄油啤酒、怪物锅的迷人血玛丽在成品生成时按实际扣除的食材结算 QFF 品质。内部餐食槽仍有成品时等待其转出。怪物锅对迷人血玛丽的自动出料比较物品及 NBT，避免把不同品质并进同一堆叠。
 
 父包在 `kubejs/server_scripts/Kaleidoscope Tavern/recipe.js` 逐条覆盖 24 条原生酒桶配方，保留原 ID、材料、基液、瓶器和 2400 tick 工时，显式加入干酵母。酵母沿用普通原料的产量计算，每瓶一份，满额 16 瓶需 16 份；不增加独立酵母标签、槽位、存档字段或 CDC 缺料等待。开盖时投料，盖上后沿用酒类配方原生匹配与扣料。压榨不要求酵母，酒类 JEI 各原料显示为 16 份。
 

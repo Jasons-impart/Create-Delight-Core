@@ -3,6 +3,7 @@ package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.BarrelBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.DrinkBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.PressingTubBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.mixology.ShakerBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.container.BarrelRecipeContainer;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.BarrelRecipe;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.ShakerRecipe;
@@ -16,6 +17,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.CocktailBlockItem;
+import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import de.cadentem.quality_food.capability.LevelData;
 import com.github.ysbbbbbb.kaleidoscopetavern.util.FluidUtils;
@@ -80,6 +82,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder(CreateDelightCore.MODID)
 @PrefixGameTestTemplate(false)
@@ -475,6 +478,41 @@ public class TavernQualityGameTests {
             }
             helper.assertTrue(QualityUtils.getQuality(result) == Quality.DIAMOND, "Do not mutate the shared cocktail recipe template");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void taggedShakerBaseUsesActualQualityAndReturnsNativeContainer(GameTestHelper helper) {
+        var pos = new BlockPos(0, 1, 0);
+        var block = ForgeRegistries.BLOCKS.getValue(id("kaleidoscope_tavern:shaker"));
+        helper.setBlock(pos, block);
+        var shaker = (ShakerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShakerTest"));
+        var item = ForgeRegistries.ITEMS.getValue(id("youkaishomecoming:sparrow_sake"));
+        var plain = new ItemStack(item);
+        var remainder = plain.getCraftingRemainingItem();
+        helper.assertTrue(TavernQuality.isShakerBase(plain) && !remainder.isEmpty(),
+                "The foreign sake is a base solely through its native shaker color tag and has a remainder");
+        helper.assertTrue(!shaker.addIngredient(plain, player) && plain.getCount() == 1
+                        && player.getInventory().countItem(remainder.getItem()) == 0,
+                "An ordinary serving is rejected without consuming the drink or giving its container");
+
+        var iron = new ItemStack(item, 2);
+        QualityUtils.applyQuality(iron, Quality.IRON);
+        helper.assertTrue(shaker.addIngredient(iron, player) && iron.getCount() == 1
+                        && player.getInventory().countItem(remainder.getItem()) == 1,
+                "An iron serving is consumed from the stack and returns one original container");
+        helper.assertTrue(shaker.addIngredient(iron, player) && iron.isEmpty()
+                        && player.getInventory().countItem(remainder.getItem()) == 2,
+                "The last serving returns the same container");
+        var potion = new ItemStack(Items.POTION);
+        helper.assertTrue(shaker.addIngredient(potion, player) && potion.isEmpty(),
+                "A vanilla potion still works without food quality");
+        var extra = new ItemStack(item);
+        QualityUtils.applyQuality(extra, Quality.GOLD);
+        helper.assertTrue(!shaker.addIngredient(extra, player) && extra.getCount() == 1
+                        && player.getInventory().countItem(remainder.getItem()) == 2,
+                "A full shaker keeps both the serving and its container count");
         helper.succeed();
     }
 

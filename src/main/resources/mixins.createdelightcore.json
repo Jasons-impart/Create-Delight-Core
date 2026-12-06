@@ -38,6 +38,7 @@
     "ironsspellbooks.AlchemistCauldronQualityMixin",
     "ironsspellbooks.FireAleContainerMixin",
     "dungeonsdelight.MonsterPotWortMixin",
+    "farmersspell.AlchemistPotQualityMixin",
     "eclipticseason.SmartHumidityModificationMixin",
     "eclipticseason.SmartHumidityGrowthDetectorMixin",
     "eclipticseason.SmartHumidityCropMixin",
