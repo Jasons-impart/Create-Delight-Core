@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class DrinkQualityMixin {
     @Inject(method = "addDrinkEffect", at = @At("HEAD"), cancellable = true)
     private void createdelightcore$qualityEffects(ItemStack stack, Level level, LivingEntity consumer, CallbackInfo ci) {
-        if (!TavernQuality.isBarrelProduct(stack)) return;
+        if (!TavernQuality.supportsDrinkEffects(stack)) return;
         TavernQuality.drink(stack, consumer);
         ci.cancel();
     }
