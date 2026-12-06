@@ -26,6 +26,7 @@
     "kaleidoscopetavern.ShakerRecipeQualityMixin",
     "kaleidoscopetavern.ShakerPourQualityMixin",
     "kaleidoscopetavern.ShakerFallbackQualityMixin",
+    "kaleidoscopetavern.CocktailEffectHelperMixin",
     "kaleidoscopetavern.CocktailQualityMixin",
     "kaleidoscopetavern.CocktailDropsQualityMixin",
     "kaleidoscopetavern.CocktailPlacementQualityMixin",
