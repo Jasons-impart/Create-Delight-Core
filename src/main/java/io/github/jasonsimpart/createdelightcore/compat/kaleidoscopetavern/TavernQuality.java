@@ -49,8 +49,12 @@ public final class TavernQuality {
     private TavernQuality() {}
 
     public static boolean isQualityWine(ItemStack stack) {
-        return isTavernItem(stack) && stack.getItem() instanceof DrinkBlockItem
+        return isFruitBrewWine(stack) || isTavernItem(stack) && stack.getItem() instanceof DrinkBlockItem
                 && !stack.is(ModItems.VINEGAR.get()) && !stack.is(ModItems.WATERMELON_JUICE.get());
+    }
+
+    public static boolean isFruitBrewWine(ItemStack stack) {
+        return stack.getItem() instanceof DrinkBlockItem && isFromMod(stack, "kaleidoscope_fruit_brew");
     }
 
     public static boolean isShakerBase(ItemStack stack) {
@@ -75,9 +79,13 @@ public final class TavernQuality {
     }
 
     private static boolean isTavernItem(ItemStack stack) {
+        return isFromMod(stack, "kaleidoscope_tavern");
+    }
+
+    private static boolean isFromMod(ItemStack stack, String namespace) {
         if (stack.isEmpty()) return false;
         var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        return id != null && id.getNamespace().equals("kaleidoscope_tavern");
+        return id != null && id.getNamespace().equals(namespace);
     }
 
     public static ItemStack qualify(ItemStack template, Quality quality) {
@@ -148,7 +156,7 @@ public final class TavernQuality {
             entries = data.effects().get(Math.min(level, data.effects().size()) - 1);
         }
         MobEffectInstance dose = null;
-        if ((isQualityWine(stack) || stack.getItem() instanceof CocktailBlockItem)
+        if (isFruitBrewWine(stack) || (isQualityWine(stack) || stack.getItem() instanceof CocktailBlockItem)
                 && entries.stream().anyMatch(entry -> isTipsy(entry) && entry.probability() > 0)) {
             int duration = stack.is(ModItems.MYSTERY_COCKTAIL.get())
                     ? MYSTERY_DRUNK_DURATION : AlcoholDrinks.STANDARD_DURATION;
