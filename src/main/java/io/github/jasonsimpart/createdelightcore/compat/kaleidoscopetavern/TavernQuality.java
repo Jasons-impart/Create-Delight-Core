@@ -15,6 +15,7 @@ import io.github.jasonsimpart.createdelightcore.compat.alcohol.AlcoholDrinks;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.FoodUtils;
 import de.cadentem.quality_food.util.QualityUtils;
+import de.cadentem.quality_food.util.Utils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsCreateRules;
 import net.minecraft.ChatFormatting;
@@ -63,6 +64,11 @@ public final class TavernQuality {
 
     public static boolean isBarrelProduct(ItemStack stack) {
         return isQualityWine(stack) || stack.is(ModItems.VINEGAR.get());
+    }
+
+    public static boolean supportsDrinkEffects(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() instanceof DrinkBlockItem
+                && (isBarrelProduct(stack) || Utils.isValidItem(stack));
     }
 
     /** External wine keeps its own effects and never receives Tavern's native BrewLevel. */
@@ -148,15 +154,17 @@ public final class TavernQuality {
 
     private static DrinkEffects prepareEffects(ItemStack stack) {
         var data = DrinkEffectDataReloadListener.INSTANCE.get(stack.getItem());
+        boolean qualityDrink = supportsDrinkEffects(stack);
         List<DrinkEffectData.Entry> entries = List.of();
         if (stack.getItem() instanceof SignatureCocktailBlockItem) {
             entries = SignatureCocktailBlockItem.getEffects(stack);
         } else if (data != null && !data.effects().isEmpty()) {
-            int level = isBarrelProduct(stack) ? NORMAL_BREW_LEVEL : 1;
+            int level = qualityDrink ? NORMAL_BREW_LEVEL : 1;
             entries = data.effects().get(Math.min(level, data.effects().size()) - 1);
         }
         MobEffectInstance dose = null;
-        if (isFruitBrewWine(stack) || (isQualityWine(stack) || stack.getItem() instanceof CocktailBlockItem)
+        if (isFruitBrewWine(stack) || (qualityDrink && !stack.is(ModItems.VINEGAR.get())
+                || stack.getItem() instanceof CocktailBlockItem)
                 && entries.stream().anyMatch(entry -> isTipsy(entry) && entry.probability() > 0)) {
             int duration = stack.is(ModItems.MYSTERY_COCKTAIL.get())
                     ? MYSTERY_DRUNK_DURATION : AlcoholDrinks.STANDARD_DURATION;

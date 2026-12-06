@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -137,22 +138,30 @@ public final class AlcoholDrinks {
     }
 
     public static void applyDrunk(MobEffectInstance dose, LivingEntity consumer) {
-        if (consumer.level().isClientSide) return;
+        applyDrunk(dose, consumer, null);
+    }
+
+    public static boolean isDrunkEffect(MobEffect effect) {
+        return DRUNK.equals(ForgeRegistries.MOB_EFFECTS.getKey(effect));
+    }
+
+    public static boolean applyDrunk(MobEffectInstance dose, LivingEntity consumer, @Nullable Entity source) {
+        if (consumer.level().isClientSide) return false;
         MobEffect sober = ForgeRegistries.MOB_EFFECTS.getValue(SOBER);
-        if (sober != null && consumer.hasEffect(sober)) return;
+        if (sober != null && consumer.hasEffect(sober)) return false;
         MobEffect drunk = dose.getEffect();
         MobEffectInstance current = consumer.getEffect(drunk);
         if (current != null) {
             int currentLevel = current.getAmplifier();
             int doseLevel = dose.getAmplifier();
-            if (currentLevel > doseLevel) return;
+            if (currentLevel > doseLevel) return false;
             if (currentLevel == doseLevel && (current.isInfiniteDuration()
-                    || (!dose.isInfiniteDuration() && current.getDuration() >= dose.getDuration()))) return;
+                    || (!dose.isInfiniteDuration() && current.getDuration() >= dose.getDuration()))) return false;
 
             // Replace the entire effect chain so a previous dose cannot resume later.
             consumer.removeEffect(drunk);
         }
-        consumer.addEffect(new MobEffectInstance(drunk, dose.getDuration(), dose.getAmplifier()));
+        return consumer.addEffect(new MobEffectInstance(drunk, dose.getDuration(), dose.getAmplifier()), source);
     }
 
     private static ResourceLocation id(String value) {

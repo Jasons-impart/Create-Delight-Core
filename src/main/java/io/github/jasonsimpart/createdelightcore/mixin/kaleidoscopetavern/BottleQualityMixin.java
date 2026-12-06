@@ -36,7 +36,7 @@ public abstract class BottleQualityMixin {
     @Inject(method = "appendHoverText", at = @At("HEAD"), cancellable = true, remap = true)
     private void createdelightcore$qualityTooltip(ItemStack stack, Level level, List<Component> tooltip,
                                                   TooltipFlag flag, CallbackInfo ci) {
-        if (!TavernQuality.isBarrelProduct(stack)) return;
+        if (!TavernQuality.supportsDrinkEffects(stack)) return;
         TavernQuality.appendBottleTooltip(stack, tooltip);
         ci.cancel();
     }
