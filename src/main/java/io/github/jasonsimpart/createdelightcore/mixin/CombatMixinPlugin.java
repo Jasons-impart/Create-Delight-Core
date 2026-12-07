@@ -51,8 +51,12 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
                     && decide(mixinClassName, "quality_food_fluids");
         }
         if (mixinClassName.contains(".mixin.kaleidoscopetavern.")) {
-            return decide(mixinClassName, "kaleidoscope_tavern")
-                    && decide(mixinClassName, "quality_food")
+            if (!decide(mixinClassName, "kaleidoscope_tavern")) return false;
+            if (mixinClassName.endsWith("BarrelFluidJeiMixin")) return decide(mixinClassName, "jei");
+            if (mixinClassName.endsWith("BarrelPourInteractionMixin") || mixinClassName.endsWith("BarrelPourTransferMixin")) {
+                return decide(mixinClassName, "create");
+            }
+            return decide(mixinClassName, "quality_food")
                     && decide(mixinClassName, "quality_food_fluids")
                     && (!mixinClassName.endsWith("BarrelJadeMixin") || decide(mixinClassName, "jade"))
                     && (!mixinClassName.endsWith("FixedBarrelJeiMixin") || decide(mixinClassName, "jei"))
