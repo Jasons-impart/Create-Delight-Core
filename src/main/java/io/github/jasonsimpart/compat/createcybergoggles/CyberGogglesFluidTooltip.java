@@ -1,9 +1,10 @@
 package io.github.jasonsimpart.compat.createcybergoggles;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.CreateDelightCore;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -20,7 +21,7 @@ public final class CyberGogglesFluidTooltip {
     public static boolean add(List<Component> tooltip, FluidStack stack, int capacity, int extraIndent) {
         if (!initialized) {
             initialized = true;
-            if (!ModList.get().isLoaded("create_cyber_goggles")) return false;
+            if (!OptionalMods.isLoaded(ModIds.CREATE_CYBER_GOGGLES)) return false;
             try {
                 // Only optional-mod API names are reflected; no mapped Minecraft method names.
                 Class<?> lang = Class.forName("io.github.forgestove.create_cyber_goggles.core.util.CCGLang");
