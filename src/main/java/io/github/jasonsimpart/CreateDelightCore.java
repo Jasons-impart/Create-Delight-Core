@@ -69,7 +69,10 @@ public class CreateDelightCore {
         CmrCompat.register(modEventBus);
         CreateLiquidFuelCompat.register(modEventBus);
         ModNetwork.register(modEventBus);
-        io.github.jasonsimpart.compat.qualityfluids.QualityFluidComponents.register(modEventBus);
+        // 流体品质组件的数据类型就是 quality_food 的 Quality，缺失时整个类不能链接。
+        if (OptionalMods.isLoaded(ModIds.QUALITY_FOOD)) {
+            io.github.jasonsimpart.compat.qualityfluids.QualityFluidComponents.register(modEventBus);
+        }
         io.github.jasonsimpart.content.order.OrderEvents.register(modEventBus);
         // FTB Ranks 的 API 类不能在不装该 mod 时被链接，统一走反射加载。
         if (OptionalMods.isLoaded(ModIds.FTB_RANKS)) {

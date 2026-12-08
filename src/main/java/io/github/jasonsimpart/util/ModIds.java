@@ -45,6 +45,10 @@ public final class ModIds {
     public static final String CREATE_BIC_BIT = "create_bic_bit";
     public static final String CREATE_ENCHANTMENT_INDUSTRY = "create_enchantment_industry";
     public static final String CREATE_CENTRAL_KITCHEN = "create_central_kitchen";
+    public static final String CREATE_CYBER_GOGGLES = "create_cyber_goggles";
+    public static final String CREATE_DRAGONS_PLUS = "create_dragons_plus";
+    public static final String CREATE_GEARS_AND_TAVERN = "creategearsandtavern";
+    public static final String CREATE_LIQUID_FUEL = "createliquidfuel";
     public static final String CREATEDIESELGENERATORS = "createdieselgenerators";
     public static final String CULTURAL_DELIGHTS = "culturaldelights";
     public static final String DISPLAY_DELIGHT = "displaydelight";
