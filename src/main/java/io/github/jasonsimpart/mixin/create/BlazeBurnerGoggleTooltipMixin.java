@@ -2,6 +2,8 @@ package io.github.jasonsimpart.mixin.create;
 
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity.FuelType;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.CreateDelightCore;
 import io.github.jasonsimpart.compat.createliquidfuel.BlazeBurnerFuels;
 import io.github.jasonsimpart.util.GoggleBurnTimeTicker;
@@ -11,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.fml.ModList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -44,7 +45,7 @@ public abstract class BlazeBurnerGoggleTooltipMixin {
                                                        CallbackInfoReturnable<Boolean> cir) {
         BlazeBurnerBlockEntity self = (BlazeBurnerBlockEntity) (Object) this;
         int remaining = remainingBurnTime;
-        if (ModList.get().isLoaded("createliquidfuel")) {
+        if (OptionalMods.isLoaded(ModIds.CREATE_LIQUID_FUEL)) {
             try {
                 FluidStack liquid = readStomachFluid(self);
                 remaining = (int) Math.min(Integer.MAX_VALUE, BlazeBurnerFuels.totalBurnTicks(remainingBurnTime, liquid));

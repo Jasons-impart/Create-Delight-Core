@@ -7,6 +7,9 @@ import de.cadentem.quality_food.util.QualityUtils;
 import de.cadentem.quality_food.util.Utils;
 import dev.xkmc.fruitsdelight.content.block.DoubleFruitBushBlock;
 import dev.xkmc.fruitsdelight.content.block.FruitBushBlock;
+import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.content.util.EclipticSeasonsUtil;
 import io.github.jasonsimpart.content.quality.harvest.QualityHarvestAutomationContext;
 import io.github.jasonsimpart.content.util.QualityFoodHarvestContext;
@@ -30,7 +33,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.fml.ModList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -105,7 +107,7 @@ public abstract class QualityFoodMixin {
             ci.cancel();
             return;
         }
-        TagKey<Block> crop = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("createdelight", "quality_crops"));
+        TagKey<Block> crop = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "quality_crops"));
         if (QualityBridge.isRelevantCrop(state) || state.is(crop)) {
             Quality selected = Quality.NONE;
             Quality effectiveBlockQuality = create_Delight_Core$getEffectiveBlockQuality(player, state, blockQuality);
@@ -263,7 +265,7 @@ public abstract class QualityFoodMixin {
             return 0.0F;
         }
 
-        if (!ModList.get().isLoaded("eclipticseasons")) {
+        if (!OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) {
             return 1.0F;
         }
 
@@ -284,7 +286,7 @@ public abstract class QualityFoodMixin {
 
     @Unique
     private static float create_Delight_Core$getAutomatedGrowChance(QualityHarvestAutomationContext.HarvestData automation, BlockState state, Quality blockQuality) {
-        if (!ModList.get().isLoaded("eclipticseasons")) {
+        if (!OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) {
             return 1.0F;
         }
 
@@ -363,7 +365,7 @@ public abstract class QualityFoodMixin {
 
     @Unique
     private static Boolean create_Delight_Core$getMyNethersDelightCropLit(BlockState state, Block block) {
-        if (!ModList.get().isLoaded("mynethersdelight")) {
+        if (!OptionalMods.isLoaded(ModIds.MYNETHERSDELIGHT)) {
             return null;
         }
 
