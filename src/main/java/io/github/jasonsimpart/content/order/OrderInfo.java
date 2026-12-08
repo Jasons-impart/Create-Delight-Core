@@ -1,5 +1,6 @@
 package io.github.jasonsimpart.content.order;
 
+import io.github.jasonsimpart.CreateDelightCore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -13,7 +14,7 @@ import java.util.Optional;
 
 public record OrderInfo(String type, List<OrderEntry> entries, int generatedReputationLevel,
                         String ownerName, String ownerUUID) {
-    public static final String ORDER_ITEM_ID = "createdelight:order";
+    public static final String ORDER_ITEM_ID = CreateDelightCore.MODID + ":order";
     public static final String ORDER_INFO_TAG = "createdelightOrderInfo";
 
     public static boolean isOrder(ItemStack stack) {

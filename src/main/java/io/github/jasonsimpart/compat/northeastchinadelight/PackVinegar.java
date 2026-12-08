@@ -5,13 +5,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.core.registries.BuiltInRegistries;
+import io.github.jasonsimpart.CreateDelightCore;
 import io.github.jasonsimpart.compat.qualityfood.QualityBridge;
 import de.cadentem.quality_food.core.codecs.Quality;
 
 public final class PackVinegar {
     public static final ResourceLocation ITEM = ResourceLocation.fromNamespaceAndPath("northeast_china_delight", "vinegar");
-    public static final ResourceLocation FLUID = ResourceLocation.fromNamespaceAndPath("createdelight", "vinegar");
-    public static final ResourceLocation DRY_YEAST = ResourceLocation.fromNamespaceAndPath("createdelight", "dry_yeast");
+    public static final ResourceLocation FLUID = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "vinegar");
+    public static final ResourceLocation DRY_YEAST = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "dry_yeast");
     public static final ResourceLocation VAT_RECIPE = ResourceLocation.fromNamespaceAndPath("northeast_china_delight", "vat/vinegar");
 
     private PackVinegar() {}

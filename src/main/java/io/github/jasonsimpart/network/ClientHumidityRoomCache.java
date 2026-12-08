@@ -1,5 +1,7 @@
 package io.github.jasonsimpart.network;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.content.humidity.SmartHumidityRegulatorSeasonCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,7 +24,7 @@ public final class ClientHumidityRoomCache {
         if (level != null && level.dimension().location().equals(dimension)) {
             cachedLevel = level;
             values = Map.copyOf(snapshot);
-            if (net.neoforged.fml.ModList.get().isLoaded("eclipticseasons")) {
+            if (OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) {
                 com.teamtea.eclipticseasons.client.render.worldui.GrowthInfoClientCache.clear();
             }
         }

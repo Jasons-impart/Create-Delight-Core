@@ -1,10 +1,11 @@
 package io.github.jasonsimpart.compat.kaleidoscopetavern;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.CreateDelightCore;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.fml.ModList;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
@@ -12,7 +13,7 @@ import java.lang.reflect.Method;
 /** CGT is an optional runtime dependency of Core, so bind its public drink API only when present. */
 final class TavernCgtDrinks {
     private static final String PACKAGE = "com.yision.creategearsandtavern.content.fluids.drink.";
-    private static final Api API = ModList.get().isLoaded("creategearsandtavern") ? bind() : null;
+    private static final Api API = OptionalMods.isLoaded(ModIds.CREATE_GEARS_AND_TAVERN) ? bind() : null;
 
     private TavernCgtDrinks() {}
 

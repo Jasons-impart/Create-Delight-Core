@@ -3,7 +3,6 @@ package io.github.jasonsimpart;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
-import de.cadentem.quality_food.core.codecs.Quality;
 
 public final class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();

@@ -1,5 +1,7 @@
 package io.github.jasonsimpart.content.humidity;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +15,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 public class HumidityMachineBlockEntity extends KineticBlockEntity {
@@ -48,7 +49,7 @@ public class HumidityMachineBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level instanceof ServerLevel serverLevel) || !ModList.get().isLoaded("eclipticseasons")) {
+        if (!(level instanceof ServerLevel serverLevel) || !OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) {
             return;
         }
         BlockPos center = isDryer() ? worldPosition : findHumidityCenter();
@@ -105,7 +106,7 @@ public class HumidityMachineBlockEntity extends KineticBlockEntity {
 
     private void stopHumidity() {
         if (humidityCenter != null && level instanceof ServerLevel serverLevel
-                && ModList.get().isLoaded("eclipticseasons")) {
+                && OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) {
             HumiditySeasonCompat.remove(serverLevel, humidityCenter, humidityProvider);
         }
         humidityCenter = null;

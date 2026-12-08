@@ -34,11 +34,12 @@ import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.simibubi.create.infrastructure.config.CRecipes;
 
 import com.simibubi.create.AllBlocks;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.CreateDelightCore;
 import io.github.jasonsimpart.compat.jei.category.CDProcessingViaFanCategory;
 import io.github.jasonsimpart.compat.jei.category.JeiCategoryBlazeBurnerFluid;
 import io.github.jasonsimpart.compat.jei.category.JeiCategorySnowmanCoolerFluid;
-import net.neoforged.fml.ModList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import io.github.jasonsimpart.compat.jei.category.PhantomCompostingCategory;
 import io.github.jasonsimpart.network.ClientFuelCache;
@@ -144,7 +145,7 @@ public class CDJEI implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         allCategories.forEach(c -> c.registerCatalysts(registration));
-        if (ModList.get().isLoaded("refurbished_furniture")) {
+        if (OptionalMods.isLoaded(ModIds.REFURBISHED_FURNITURE)) {
             registration.addRecipeCatalyst(com.mrcrayfish.furniture.refurbished.core.ModBlocks.WORKBENCH.get(), WorkbenchConstructingCategory.TYPE);
             registration.addRecipeCatalyst(com.mrcrayfish.furniture.refurbished.core.ModBlocks.FREEZER_LIGHT.get(), FreezerSolidifyingCategory.TYPE);
             registration.addRecipeCatalyst(com.mrcrayfish.furniture.refurbished.core.ModBlocks.STOVE_LIGHT.get(), OvenBakingCategory.TYPE);
@@ -156,7 +157,7 @@ public class CDJEI implements IModPlugin {
             registration.addRecipeCatalyst(com.mrcrayfish.furniture.refurbished.core.ModBlocks.TOASTER_LIGHT.get(), ToasterToastingCategory.TYPE);
         }
         registration.addRecipeCatalyst(AllBlocks.BLAZE_BURNER.asStack(), JeiCategoryBlazeBurnerFluid.RECIPE_TYPE);
-        if (ModList.get().isLoaded("create_dragons_plus")) {
+        if (OptionalMods.isLoaded(ModIds.CREATE_DRAGONS_PLUS)) {
             registration.addRecipeCatalyst(Items.POWDER_SNOW_BUCKET.getDefaultInstance(), FanFreezingCategory.TYPE);
             Item connectedFreezer = BuiltInRegistries.ITEM.get(
                     ResourceLocation.fromNamespaceAndPath("create_connected", "fan_freezing_catalyst"));

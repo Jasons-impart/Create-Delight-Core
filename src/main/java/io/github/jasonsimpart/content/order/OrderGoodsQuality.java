@@ -1,6 +1,9 @@
 package io.github.jasonsimpart.content.order;
 
-import de.cadentem.quality_food.util.QualityUtils;
+import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.compat.qualityfood.QualityBridge;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -16,7 +19,7 @@ public final class OrderGoodsQuality {
     }
 
     public static ResourceLocation orderTagId(String orderType) {
-        return ResourceLocation.fromNamespaceAndPath("createdelight", ORDER_TAG_PREFIX + orderType);
+        return ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, ORDER_TAG_PREFIX + orderType);
     }
 
     public static TagKey<Item> orderTag(String orderType) {
@@ -38,7 +41,7 @@ public final class OrderGoodsQuality {
         }
 
         if ("western_wine".equals(orderType)) {
-            return QualityUtils.getQuality(stack).level() > 0 ? 3 : 2;
+            return qualityLevelOf(stack) > 0 ? 3 : 2;
         }
 
         Optional<OrderTypeProperties.Properties> properties = OrderTypeProperties.get(orderType);
@@ -46,7 +49,7 @@ public final class OrderGoodsQuality {
             return 0;
         }
 
-        int qualityLevel = Math.max(0, QualityUtils.getQuality(stack).level());
+        int qualityLevel = qualityLevelOf(stack);
         int complexityLevel = getComplexityLevel(stack, properties.get().diversity());
         return clampQuality(qualityLevel + complexityLevel);
     }
@@ -64,6 +67,18 @@ public final class OrderGoodsQuality {
 
         // solapplepie（solsweetpotato）未移植到 1.21.1，复杂度恒为 0：订单品质只由 quality_food 等级决定。
         return 0;
+    }
+
+    /**
+     * 取物品的 quality_food 等级。
+     * <p>
+     * quality_food 在 1.20.1 是必需依赖，1.21.1 改为可选；缺失时按无品质处理，
+     * 订单仍可正常生成与结算。
+     */
+    private static int qualityLevelOf(ItemStack stack) {
+        return OptionalMods.isLoaded(ModIds.QUALITY_FOOD)
+                ? Math.max(0, QualityBridge.get(stack).level())
+                : 0;
     }
 
     private static int getComplexityLevel(ItemStack stack, double[] diversity) {

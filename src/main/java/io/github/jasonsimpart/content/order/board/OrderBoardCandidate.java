@@ -1,5 +1,6 @@
 package io.github.jasonsimpart.content.order.board;
 
+import io.github.jasonsimpart.CreateDelightCore;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -17,7 +18,7 @@ import java.util.List;
 
 public record OrderBoardCandidate(String kind, String customerSeal, String categorySeal, List<String> requiredCategories, int grade,
                                   int minTotal, int maxTotal, int warehouseCount, double marketMultiplier) {
-    public static final String DRAFT_ITEM_ID = "createdelight:unopened_order";
+    public static final String DRAFT_ITEM_ID = CreateDelightCore.MODID + ":unopened_order";
 
     public OrderBoardCandidate {
         kind = kind == null ? "opportunity" : kind;
@@ -94,7 +95,7 @@ public record OrderBoardCandidate(String kind, String customerSeal, String categ
     }
 
     public ItemStack createDraftStack() {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("createdelight", "unopened_order"));
+        Item item = io.github.jasonsimpart.registry.ModItems.UNOPENED_ORDER.get();
         if (item == null || item == Items.AIR) {
             return ItemStack.EMPTY;
         }

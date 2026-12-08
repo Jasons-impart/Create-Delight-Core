@@ -1,11 +1,12 @@
 package io.github.jasonsimpart.compat.kaleidoscopetavern;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.CreateDelightCore;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ public final class TavernCreativeTabs {
     @SubscribeEvent
     public static void onBuildContents(BuildCreativeModeTabContentsEvent event) {
         // 流体品质实现已并入本 mod，这里只判断酒馆本体与 quality_food。
-        if (!ModList.get().isLoaded("kaleidoscope_tavern") || !ModList.get().isLoaded("quality_food")
+        if (!OptionalMods.isLoaded(ModIds.KALEIDOSCOPE_TAVERN) || !OptionalMods.isLoaded(ModIds.QUALITY_FOOD)
                 || !event.getTabKey().location().getNamespace().equals("kaleidoscope_tavern")) return;
         var snapshot = new ArrayList<ItemStack>(event.getParentEntries());
         for (var original : snapshot) {

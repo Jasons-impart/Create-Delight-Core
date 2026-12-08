@@ -9,7 +9,8 @@ import io.github.jasonsimpart.content.order.data.OrderDataManager;
 import io.github.jasonsimpart.content.order.data.OrderDraftSealData;
 import io.github.jasonsimpart.content.order.data.OrderMarketSaturationData;
 import io.github.jasonsimpart.content.util.MoneyUtil;
-import io.github.lightman314.lightmanscurrency.api.money.MoneyAPI;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.lightman314.lightmanscurrency.api.money.value.MoneyValue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -112,6 +113,11 @@ public final class OrderBoardState {
             return new RerollResult(current, false,
                     Component.translatable("createdelightcore.order_board.reroll_after_accept"));
         }
+        // 刷新要扣钱，货币由 lightmanscurrency 提供；缺失时优雅降级，不加载它的类。
+        if (!OptionalMods.isLoaded(ModIds.LIGHTMANS_CURRENCY)) {
+            return new RerollResult(current, false,
+                    Component.translatable("createdelightcore.order_board.reroll_unavailable"));
+        }
 
         CompoundTag stored = player.getPersistentData().getCompound(STORAGE_KEY);
         int rerollCount = Math.max(0, stored.getInt("RerollCount"));
@@ -129,7 +135,7 @@ public final class OrderBoardState {
                     Component.translatable("createdelightcore.order_board.reroll_unavailable"));
         }
         if (!player.getAbilities().instabuild) {
-            MoneyAPI.getApi().GetPlayersMoneyHandler(player).extractMoney(moneyCost, false);
+            MoneyUtil.extractPlayerMoney(player, moneyCost);
         }
         player.getPersistentData().put(STORAGE_KEY, next);
         return new RerollResult(snapshot(player, next), true,
