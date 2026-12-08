@@ -17,10 +17,13 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.CocktailBlockItem;
+import com.github.ysbbbbbb.kaleidoscopetavern.util.ColorUtils;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import de.cadentem.quality_food.capability.LevelData;
 import com.github.ysbbbbbb.kaleidoscopetavern.util.FluidUtils;
+import de.cadentem.quality_food.config.QualityConfig;
+import de.cadentem.quality_food.config.ServerConfig;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.FoodUtils;
 import de.cadentem.quality_food.util.QualityUtils;
@@ -32,6 +35,7 @@ import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.Tavern
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernCreativeTabs;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernQuality;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -40,13 +44,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -55,15 +62,18 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.MutableHashedLinkedMap;
@@ -81,7 +91,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @GameTestHolder(CreateDelightCore.MODID)
@@ -524,7 +537,8 @@ public class TavernQualityGameTests {
         var drunk = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse("youkaishomecoming:drunk"));
         var ordinary = List.of(new DrinkEffectData.Entry(tipsy, 120, 4, 1),
                 new DrinkEffectData.Entry(MobEffects.MOVEMENT_SPEED, 60, 0, 1),
-                new DrinkEffectData.Entry(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, 1));
+                new DrinkEffectData.Entry(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, 1),
+                new DrinkEffectData.Entry(MobEffects.LUCK, 15, 0, 0.25F));
         var elite = List.of(new DrinkEffectData.Entry(MobEffects.DAMAGE_BOOST, 300, 10, 1));
         DrinkEffectDataReloadListener.INSTANCE.put(item,
                 new DrinkEffectData(item, List.of(elite, elite, ordinary, elite, elite, elite)));
@@ -536,10 +550,13 @@ public class TavernQualityGameTests {
                 player.removeAllEffects();
                 var bottle = TavernQuality.qualify(wine(), quality);
                 var base = new FoodProperties.Builder().effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200), 1)
-                        .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1200, 3), 1).build();
+                        .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1200, 3), 1)
+                        .effect(() -> new MobEffectInstance(MobEffects.LUCK, 300), 0.25F).build();
                 var expected = new ArrayList<>(FoodUtils.handleFoodProperties(bottle, base).getEffects());
                 expected.add(Pair.of(new MobEffectInstance(drunk, 600, 3 - quality.level()), 1.0F));
                 helper.assertTrue(TavernQuality.effects(bottle).equals(expected), "Scale companion effects and use a standard Drunk dose");
+                helper.assertTrue(TavernQuality.tooltipEffects(bottle).equals(expected),
+                        "Bottle tooltip icons use the same effects and probabilities as drinking at " + quality);
                 ((com.github.ysbbbbbb.kaleidoscopetavern.item.DrinkBlockItem) item)
                         .finishUsingItem(bottle.copy(), helper.getLevel(), player);
                 helper.assertTrue(!player.hasEffect(MobEffects.DAMAGE_BOOST), "Never use native high-grade effects for new wine");
@@ -550,13 +567,9 @@ public class TavernQualityGameTests {
                 }
                 List<Component> tooltip = new ArrayList<>();
                 item.appendHoverText(bottle, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
-                var drunkName = Component.translatable(drunk.getDescriptionId()).getString();
-                var tipsyName = Component.translatable(tipsy.getDescriptionId()).getString();
-                helper.assertTrue(tooltip.stream().anyMatch(line -> line.getString().contains(drunkName))
-                                && tooltip.stream().noneMatch(line -> line.getString().contains(tipsyName)),
-                        "Show Drunk as the standardized wine effect");
-                helper.assertTrue(tooltip.stream().noneMatch(line -> translation(line).equals("tooltip.kaleidoscope_tavern.bottle_block.brew_level")),
-                        "New bottle tooltips have no native quality line");
+                helper.assertTrue(tooltip.stream().map(TavernQualityGameTests::translation).toList().equals(List.of(
+                                "color.kaleidoscope_tavern.prefix", "tooltip.createdelightcore.tavern.quality")),
+                        "Tavern wine hover text consists of its color and QF quality at " + quality);
             }
             player.removeAllEffects();
             var plain = wine();
@@ -735,7 +748,8 @@ public class TavernQualityGameTests {
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
     public static void tavernVinegarAndAllCocktailsUseQfEffectsAndTooltips(GameTestHelper helper) {
         var ordinary = List.of(new DrinkEffectData.Entry(MobEffects.MOVEMENT_SPEED, 60, 0, 1),
-                new DrinkEffectData.Entry(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, 1));
+                new DrinkEffectData.Entry(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, 1),
+                new DrinkEffectData.Entry(MobEffects.NIGHT_VISION, 60, 0, 0.1F));
         var elite = List.of(new DrinkEffectData.Entry(MobEffects.DAMAGE_BOOST, 300, 10, 1));
         var player = FakePlayerFactory.getMinecraft(helper.getLevel());
         List<Item> drinks = new ArrayList<>(cocktailItems());
@@ -753,7 +767,8 @@ public class TavernQualityGameTests {
                         SignatureCocktailBlockItem.setColor(bottle, 0x5a6b7c);
                     }
                     var base = new FoodProperties.Builder().effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200), 1)
-                            .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1200, 3), 1).build();
+                            .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 1200, 3), 1)
+                            .effect(() -> new MobEffectInstance(MobEffects.NIGHT_VISION, 1200), 0.1F).build();
                     var expected = FoodUtils.handleFoodProperties(bottle, base).getEffects();
                     helper.assertTrue(TavernQuality.effects(bottle).equals(expected),
                             "Vinegar uses ordinary effects, cocktails use their own first-level or custom NBT effects through QF");
@@ -766,8 +781,24 @@ public class TavernQualityGameTests {
                     }
                     List<Component> tooltip = new ArrayList<>();
                     item.appendHoverText(bottle, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
-                    helper.assertTrue(tooltip.stream().filter(line -> translation(line).endsWith("tavern.quality")).count() == 1,
-                            "Vinegar and cocktail tooltip contain one translated QF quality row");
+                    var icons = TavernQuality.tooltipEffects(bottle);
+                    if (vinegar) {
+                        helper.assertTrue(icons.equals(expected), "Vinegar supplies its drinking effects to the QF icons");
+                        var keys = ColorUtils.ITEM_COLOR_CACHE.apply(item) == ChatFormatting.RESET
+                                ? List.of("tooltip.createdelightcore.tavern.quality")
+                                : List.of("color.kaleidoscope_tavern.prefix", "tooltip.createdelightcore.tavern.quality");
+                        helper.assertTrue(tooltip.stream().map(TavernQualityGameTests::translation).toList().equals(keys),
+                                "Vinegar hover text contains its QF quality and any native color");
+                    } else {
+                        helper.assertTrue(icons.isEmpty(), "No QF effect icons for " + item);
+                        List<Component> expectedTooltip = new ArrayList<>();
+                        expectedTooltip.add(TavernQuality.qualityLine(quality).copy().withStyle(ChatFormatting.GRAY));
+                        expectedTooltip.add(Component.empty());
+                        var certain = expected.stream().filter(entry -> entry.getSecond() >= 1).map(Pair::getFirst).toList();
+                        PotionUtils.addPotionTooltip(certain, expectedTooltip, 1);
+                        helper.assertTrue(tooltip.equals(expectedTooltip),
+                                "Cocktail hover text shows quality and guaranteed effects as potion text for " + item + " at " + quality);
+                    }
                     if (item instanceof SignatureCocktailBlockItem) {
                         helper.assertTrue(SignatureCocktailBlockItem.getColor(bottle) == 0x5a6b7c
                                         && SignatureCocktailBlockItem.getEffects(bottle).equals(ordinary),
@@ -781,6 +812,32 @@ public class TavernQualityGameTests {
                 else DrinkEffectDataReloadListener.INSTANCE.put(item, previous);
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void absolutVodkaTooltipUsesWorldLiquorColorAndQfIcons(GameTestHelper helper) {
+        var vodka = new ItemStack(item("kaleidoscope_world_liquor:absolut_vodka"));
+        QualityUtils.applyQuality(vodka, Quality.GOLD);
+        helper.assertTrue(BottleBlockItem.getBrewLevel(vodka) == 0 && QualityUtils.getQuality(vodka) == Quality.GOLD,
+                "Use a World Liquor bottle carrying QF quality with no native brew level");
+        List<Component> tooltip = new ArrayList<>();
+        vodka.getItem().appendHoverText(vodka, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
+        helper.assertTrue(tooltip.stream().map(TavernQualityGameTests::translation).toList().equals(List.of(
+                        "color.kaleidoscope_tavern.prefix", "tooltip.createdelightcore.tavern.quality")),
+                "Absolut Vodka shows exactly its custom color and QF quality");
+        var color = tooltip.get(0).getSiblings();
+        helper.assertTrue(color.size() == 1 && translation(color.get(0)).equals("color.kaleidoscope_world_liquor.light_blue")
+                        && color.get(0).getStyle().getColor() != null && color.get(0).getStyle().getColor().getValue() == 0x3AB3DA,
+                "Absolut Vodka keeps the World Liquor light blue name and RGB");
+        helper.assertTrue(tooltip.get(1).getContents().equals(TavernQuality.qualityLine(Quality.GOLD).getContents()),
+                "Absolut Vodka displays its actual gold quality");
+        var tooltipEffects = TavernQuality.tooltipEffects(vodka);
+        helper.assertTrue(tooltipEffects.equals(TavernQuality.effects(vodka))
+                        && findEffect(tooltipEffects, effect("kaleidoscope_world_liquor:reverse_gravity")) != null,
+                "Absolut Vodka supplies reverse gravity to the effect icon tooltip");
+        helper.assertTrue(TavernQuality.tooltipEffects(new ItemStack(Items.STONE)).isEmpty(),
+                "An unrelated item supplies no Tavern effect icons");
         helper.succeed();
     }
 
@@ -812,9 +869,14 @@ public class TavernQualityGameTests {
 
                 List<Component> tooltip = new ArrayList<>();
                 cocktail.getItem().appendHoverText(cocktail, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
-                var drunkName = Component.translatable(drunk.getDescriptionId()).getString();
-                helper.assertTrue(tooltip.stream().anyMatch(line -> line.getString().contains(drunkName)),
-                        "The cocktail tooltip displays Drunk");
+                List<Component> drunkTooltip = new ArrayList<>();
+                PotionUtils.addPotionTooltip(List.of(expected), drunkTooltip, 1);
+                helper.assertTrue(!tooltip.isEmpty()
+                                && tooltip.get(0).equals(TavernQuality.qualityLine(quality).copy().withStyle(ChatFormatting.GRAY))
+                                && tooltip.containsAll(drunkTooltip),
+                        "Mystery and signature cocktails show their QF quality and standard Drunk dose as potion text");
+                helper.assertTrue(TavernQuality.tooltipEffects(cocktail).isEmpty(),
+                        "Mystery and signature cocktails supply no QF effect icons");
                 if (cocktail.is(ModItems.SIGNATURE_COCKTAIL.get())) {
                     helper.assertTrue(SignatureCocktailBlockItem.getEffects(cocktail).equals(inherited),
                             "Keep the inherited effects in the stored cocktail");
@@ -1019,6 +1081,560 @@ public class TavernQualityGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void tavernPrimaryDrinkEffectsScaleAcrossAllQualities(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            Quality[] qualities = {Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND};
+            double[] durationMults = {1.0, 1.5, 1.5, 3.0};
+            int[] ampAdditions = {0, 0, 1, 2};
+
+            // World Liquor instant cocktails: keep instant zero-duration and scale amplifier with quality.
+            String[][] instantCocktails = {
+                    {"kaleidoscope_world_liquor:shrimp_cocktail", "kaleidoscope_world_liquor:level_boost"},
+                    {"kaleidoscope_world_liquor:jerk", "kaleidoscope_world_liquor:explosion"},
+                    {"kaleidoscope_world_liquor:around_the_world", "kaleidoscope_world_liquor:crazy"},
+                    {"kaleidoscope_world_liquor:long_island_iced_tea", "kaleidoscope_world_liquor:respawn"},
+                    {"kaleidoscope_tavern:screwdriver", "kaleidoscope_tavern:upside_down"}
+            };
+            for (var spec : instantCocktails) {
+                var drinkItem = item(spec[0]);
+                var primary = effect(spec[1]);
+                helper.assertTrue(drinkItem != null && primary != null && primary.isInstantenous(),
+                        "Load instant primary drink fixture: " + spec[0] + " / " + spec[1]);
+                for (int i = 0; i < qualities.length; i++) {
+                    var stack = TavernQuality.qualify(new ItemStack(drinkItem), qualities[i]);
+                    var found = findEffect(TavernQuality.effects(stack), primary);
+                    helper.assertTrue(found != null && found.getFirst().getDuration() == 0
+                                    && found.getFirst().getAmplifier() == ampAdditions[i]
+                                    && found.getSecond() == 1.0F,
+                            "Instant primary effect scales cleanly for " + spec[0] + " at " + qualities[i]);
+                }
+            }
+
+            // Shrimp cocktail actual XP gain scales +3 / +3 / +6 / +9 across NONE / IRON / GOLD / DIAMOND.
+            var xpPlayer = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShrimpTest"));
+            int[] expectedLevels = {3, 3, 6, 9};
+            for (int i = 0; i < qualities.length; i++) {
+                xpPlayer.experienceLevel = 0;
+                var stack = TavernQuality.qualify(new ItemStack(item("kaleidoscope_world_liquor:shrimp_cocktail")), qualities[i]);
+                stack.finishUsingItem(helper.getLevel(), xpPlayer);
+                helper.assertTrue(xpPlayer.experienceLevel == expectedLevels[i],
+                        "Shrimp cocktail grants " + expectedLevels[i] + " levels at " + qualities[i] + ", got " + xpPlayer.experienceLevel);
+            }
+
+            // Around the World at DIAMOND applies vanilla status effects at level III (amplifier 2) for 200 ticks.
+            var crazyDrinker = EntityType.COW.create(helper.getLevel());
+            var diamondAround = TavernQuality.qualify(new ItemStack(item("kaleidoscope_world_liquor:around_the_world")), Quality.DIAMOND);
+            diamondAround.finishUsingItem(helper.getLevel(), crazyDrinker);
+            var crazySpeed = crazyDrinker.getEffect(MobEffects.MOVEMENT_SPEED);
+            helper.assertTrue(crazySpeed != null && crazySpeed.getDuration() == 200 && crazySpeed.getAmplifier() == 2,
+                    "Diamond Around the World applies vanilla effects for 10s at level III, got " + crazySpeed);
+
+            // Bottle drinks from World Liquor, Tavern, and Fruit Brew.
+            record DrinkEffectSpec(String itemId, String effectId, int baseTicks, int baseAmp, boolean scalesAmp) {}
+            List<DrinkEffectSpec> bottleSpecs = List.of(
+                    new DrinkEffectSpec("kaleidoscope_world_liquor:maotai", "minecraft:levitation", 15 * 20, 1, true),
+                    new DrinkEffectSpec("kaleidoscope_tavern:rum", "minecraft:bad_omen", 1200 * 20, 1, true),
+                    new DrinkEffectSpec("kaleidoscope_world_liquor:absolut_vodka", "kaleidoscope_world_liquor:reverse_gravity", 80 * 20, 0, false),
+                    new DrinkEffectSpec("kaleidoscope_fruit_brew:persimmon_wine", "fruitsdelight:astringent", 80 * 20, 0, false),
+                    new DrinkEffectSpec("kaleidoscope_fruit_brew:mangosteen_wine", "fruitsdelight:sliding", 80 * 20, 0, false),
+                    new DrinkEffectSpec("kaleidoscope_fruit_brew:mango_wine", "fruitsdelight:rage_aura", 20 * 20, 0, false),
+                    new DrinkEffectSpec("kaleidoscope_fruit_brew:glowberry_wine", "minecraft:glowing", 80 * 20, 0, false)
+            );
+            var drinker = EntityType.COW.create(helper.getLevel());
+            var drunk = effect("youkaishomecoming:drunk");
+            for (var spec : bottleSpecs) {
+                var drinkItem = item(spec.itemId());
+                var primary = effect(spec.effectId());
+                helper.assertTrue(drinkItem != null && primary != null, "Load bottle fixture: " + spec.itemId());
+                for (int i = 0; i < qualities.length; i++) {
+                    var bottle = TavernQuality.qualify(new ItemStack(drinkItem), qualities[i]);
+                    int expectedDuration = (int) (spec.baseTicks() * durationMults[i]);
+                    int expectedAmp = spec.baseAmp() + (spec.scalesAmp() ? ampAdditions[i] : 0);
+                    var effects = TavernQuality.tooltipEffects(bottle);
+                    var found = findEffect(effects, primary);
+                    helper.assertTrue(found != null && found.getFirst().getDuration() == expectedDuration
+                                    && found.getFirst().getAmplifier() == expectedAmp && found.getSecond() == 1.0F,
+                            "Primary effect mismatch for " + spec.itemId() + " at " + qualities[i] + ": " + found);
+                    var drunkEntry = findEffect(effects, drunk);
+                    helper.assertTrue(drunkEntry != null && drunkEntry.getFirst().getDuration() == 600
+                                    && drunkEntry.getFirst().getAmplifier() == 3 - qualities[i].level(),
+                            "CDC independent drunk calculation remains unchanged for " + spec.itemId() + " at " + qualities[i]);
+                    List<Component> tooltip = new ArrayList<>();
+                    drinkItem.appendHoverText(bottle, helper.getLevel(), tooltip, TooltipFlag.NORMAL);
+                    var keys = tooltip.stream().map(TavernQualityGameTests::translation).toList();
+                    helper.assertTrue(keys.equals(List.of("tooltip.createdelightcore.tavern.quality"))
+                                    || keys.equals(List.of("color.kaleidoscope_tavern.prefix", "tooltip.createdelightcore.tavern.quality")),
+                            "Bottle hover text shows quality and any color for " + spec.itemId() + ": " + keys);
+                    drinker.removeAllEffects();
+                    bottle.finishUsingItem(helper.getLevel(), drinker);
+                    var applied = drinker.getEffect(primary);
+                    helper.assertTrue(applied != null && applied.getDuration() == expectedDuration
+                                    && applied.getAmplifier() == expectedAmp,
+                            "Drinking " + spec.itemId() + " applies the displayed primary effect at " + qualities[i]);
+                }
+            }
+            // Maotai's companion Slow Falling keeps its base level while its duration triples.
+            var diamondMaotai = TavernQuality.qualify(new ItemStack(item("kaleidoscope_world_liquor:maotai")), Quality.DIAMOND);
+            var slowFalling = findEffect(TavernQuality.effects(diamondMaotai), MobEffects.SLOW_FALLING);
+            helper.assertTrue(slowFalling != null && slowFalling.getFirst().getDuration() == 40 * 20 * 3
+                            && slowFalling.getFirst().getAmplifier() == 0,
+                    "Diamond Maotai triples Slow Falling duration at level I alongside scaled Levitation");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void diamondFoodEffectsPreserveDurationOnlyEffectLevels(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            record EffectSpec(String id, int diamondAmplifier) {}
+            var specs = List.of(
+                    new EffectSpec("minecraft:slow_falling", 0),
+                    new EffectSpec("minecraft:fire_resistance", 0),
+                    new EffectSpec("minecraft:night_vision", 0),
+                    new EffectSpec("kaleidoscope_world_liquor:creative_flight", 0),
+                    new EffectSpec("kaleidoscope_world_liquor:captain_gift", 0),
+                    new EffectSpec("kaleidoscope_tavern:ardent_heat", 0),
+                    new EffectSpec("kaleidoscope_tavern:grass_stealth", 0),
+                    new EffectSpec("fruitsdelight:leaf_piercing", 0),
+                    new EffectSpec("fruitsdelight:shrinking", 0),
+                    new EffectSpec("minecraft:strength", 2),
+                    new EffectSpec("kaleidoscope_tavern:vision", 2),
+                    new EffectSpec("kaleidoscope_world_liquor:beheading", 2)
+            );
+            var food = new FoodProperties.Builder();
+            for (var spec : specs) {
+                var target = effect(spec.id());
+                helper.assertTrue(target != null, "Load the registered effect " + spec.id());
+                food.effect(() -> new MobEffectInstance(target, 300, 0), 0.25F);
+            }
+            food.effect(() -> new MobEffectInstance(MobEffects.BLINDNESS, 300, 2), 0.75F);
+            var apple = new ItemStack(Items.APPLE);
+            QualityUtils.applyQuality(apple, Quality.DIAMOND);
+            var effects = FoodUtils.handleFoodProperties(apple, food.build()).getEffects();
+            for (var spec : specs) {
+                var adjusted = findEffect(effects, effect(spec.id()));
+                helper.assertTrue(adjusted != null && adjusted.getFirst().getDuration() == 900
+                                && adjusted.getFirst().getAmplifier() == spec.diamondAmplifier()
+                                && adjusted.getSecond() == 0.75F,
+                        "Diamond food triples duration and raises chance for " + spec.id()
+                                + " with amplifier " + spec.diamondAmplifier() + ", got " + adjusted);
+            }
+            var blindness = findEffect(effects, MobEffects.BLINDNESS);
+            helper.assertTrue(blindness != null && blindness.getFirst().getDuration() == 100
+                            && blindness.getFirst().getAmplifier() == 0 && blindness.getSecond() == 0.25F,
+                    "Ordinary food still reduces harmful Blindness through QF, got " + blindness);
+
+            var higherLevel = FoodUtils.modifyEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 1), Quality.DIAMOND);
+            helper.assertTrue(higherLevel.isPresent() && higherLevel.get().getDuration() == 900
+                            && higherLevel.get().getAmplifier() == 1,
+                    "Duration-only scaling preserves a nonzero base amplifier, got " + higherLevel);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void longIslandIcedTeaAppliesRespawnEffectsByQuality(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "RespawnTest"));
+            var origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+            var tea = new ItemStack(item("kaleidoscope_world_liquor:long_island_iced_tea"));
+            var hunger = new MobEffectInstance(MobEffects.HUNGER, 300, 0);
+            var regeneration = new MobEffectInstance(MobEffects.REGENERATION, 300, 1);
+            var absorption = new MobEffectInstance(MobEffects.ABSORPTION, 600, 1);
+            try {
+                for (Quality quality : List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+                    player.removeAllEffects();
+                    player.setPos(origin.x, origin.y, origin.z);
+                    TavernQuality.qualify(tea, quality).finishUsingItem(helper.getLevel(), player);
+
+                    boolean grantsHunger = quality == Quality.NONE || quality == Quality.IRON;
+                    helper.assertTrue(grantsHunger ? hunger.equals(player.getEffect(MobEffects.HUNGER))
+                                    : !player.hasEffect(MobEffects.HUNGER),
+                            "Long Island Iced Tea grants 15s Hunger I at ordinary or iron quality: " + quality);
+                    helper.assertTrue(grantsHunger ? !player.hasEffect(MobEffects.REGENERATION)
+                                    : regeneration.equals(player.getEffect(MobEffects.REGENERATION)),
+                            "Long Island Iced Tea grants 15s Regeneration II at gold and diamond quality: " + quality);
+                    helper.assertTrue(quality == Quality.DIAMOND ? absorption.equals(player.getEffect(MobEffects.ABSORPTION))
+                                    : !player.hasEffect(MobEffects.ABSORPTION),
+                            "Long Island Iced Tea grants 30s Absorption II at diamond quality: " + quality);
+                }
+            } finally {
+                player.removeAllEffects();
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void screwdriverUpsideDownRangeScalesByQuality(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            Quality[] qualities = {Quality.NONE, Quality.GOLD, Quality.DIAMOND};
+            int[] ranges = {16, 24, 32};
+            var level = helper.getLevel();
+            var drinker = EntityType.COW.create(level);
+            var center = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+            drinker.setPos(center.x, center.y, center.z);
+            var screwdriver = new ItemStack(item("kaleidoscope_tavern:screwdriver"));
+            var upsideDown = effect("kaleidoscope_tavern:upside_down");
+
+            for (int i = 0; i < qualities.length; i++) {
+                int range = ranges[i];
+                var inside = EntityType.PIG.create(level);
+                inside.setPos(center.x + range, center.y, center.z);
+                var outside = EntityType.PIG.create(level);
+                // The sum of the cow and pig half widths is less than one block.
+                outside.setPos(center.x + range + 1, center.y, center.z);
+                try {
+                    helper.assertTrue(level.addFreshEntity(inside) && level.addFreshEntity(outside),
+                            "Spawn both pigs for the " + range + "-block Upside Down test");
+                    TavernQuality.qualify(screwdriver, qualities[i]).finishUsingItem(level, drinker);
+                    helper.assertTrue(Component.literal("Grumm").equals(inside.getCustomName()) && !outside.hasCustomName(),
+                            "Drinking " + qualities[i] + " Screwdriver applies Upside Down at " + range + " blocks");
+
+                    inside.setCustomName(null);
+                    upsideDown.applyEffectTick(drinker, i);
+                    helper.assertTrue(Component.literal("Grumm").equals(inside.getCustomName()) && !outside.hasCustomName(),
+                            "Upside Down effect ticks use the same " + range + "-block range");
+                } finally {
+                    inside.discard();
+                    outside.discard();
+                }
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void godfatherAppliesZenithEffectsByQuality(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            var level = helper.getLevel();
+            BlockPos column = helper.absolutePos(new BlockPos(2, 0, 2));
+            int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ());
+            BlockPos surface = new BlockPos(column.getX(), Math.max(groundY, column.getY()) + 4, column.getZ());
+            level.setBlockAndUpdate(surface, Blocks.STONE.defaultBlockState());
+            Vec3 origin = Vec3.atBottomCenterOf(surface.below(3));
+            Vec3 destination = Vec3.atBottomCenterOf(surface.above());
+            var drinker = EntityType.COW.create(level);
+            var godfather = new ItemStack(item("kaleidoscope_tavern:godfather"));
+            var zenith = effect("kaleidoscope_tavern:zenith");
+            Quality[] qualities = {Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND};
+            int[] amplifiers = {0, 0, 1, 2};
+            for (int i = 0; i < qualities.length; i++) {
+                drinker.removeAllEffects();
+                drinker.setPos(origin.x, origin.y, origin.z);
+                TavernQuality.qualify(godfather, qualities[i]).finishUsingItem(level, drinker);
+                assertZenithEffects(helper, drinker, destination, amplifiers[i], "Godfather " + qualities[i]);
+            }
+
+            drinker.removeAllEffects();
+            drinker.setPos(origin.x, origin.y, origin.z);
+            zenith.applyEffectTick(drinker, 3);
+            assertZenithEffects(helper, drinker, destination, 3, "Zenith level IV tick");
+        });
+        helper.succeed();
+    }
+
+    private static void assertZenithEffects(GameTestHelper helper, LivingEntity drinker, Vec3 destination,
+                                            int amplifier, String context) {
+        helper.assertTrue(drinker.position().equals(destination),
+                context + " teleports to " + destination + ", got " + drinker.position());
+        var hunger = amplifier == 0 ? new MobEffectInstance(MobEffects.HUNGER, 600, 0) : null;
+        var slowFalling = amplifier >= 1 ? new MobEffectInstance(MobEffects.SLOW_FALLING, 300, 0) : null;
+        var regeneration = amplifier >= 1 ? new MobEffectInstance(MobEffects.REGENERATION, 300, amplifier >= 2 ? 1 : 0) : null;
+        var absorption = amplifier >= 2 ? new MobEffectInstance(MobEffects.ABSORPTION, 600, 0) : null;
+        helper.assertTrue(Objects.equals(drinker.getEffect(MobEffects.HUNGER), hunger), context + " Hunger: " + hunger);
+        helper.assertTrue(Objects.equals(drinker.getEffect(MobEffects.SLOW_FALLING), slowFalling),
+                context + " Slow Falling: " + slowFalling);
+        helper.assertTrue(Objects.equals(drinker.getEffect(MobEffects.REGENERATION), regeneration),
+                context + " Regeneration: " + regeneration);
+        helper.assertTrue(Objects.equals(drinker.getEffect(MobEffects.ABSORPTION), absorption),
+                context + " Absorption: " + absorption);
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void sculkSpecialShriekAttackDamageScalesByQuality(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            var level = helper.getLevel();
+            Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+            var drinker = EntityType.COW.create(level);
+            drinker.moveTo(origin.x, origin.y, origin.z, 0, 0);
+            drinker.setHealth(5.0F);
+            var sculkSpecial = new ItemStack(item("kaleidoscope_tavern:sculk_special"));
+            var shriekAttack = effect("kaleidoscope_tavern:shriek_attack");
+            Quality[] qualities = {Quality.NONE, Quality.GOLD, Quality.DIAMOND};
+            float[] multipliers = {1.2F, 1.5F, 1.8F};
+            for (int i = 0; i < qualities.length; i++) {
+                var target = EntityType.COW.create(level);
+                target.setPos(origin.x, origin.y, origin.z + 4);
+                float targetHealth = target.getHealth();
+                float expectedDamage = drinker.getHealth() * multipliers[i];
+                try {
+                    helper.assertTrue(level.addFreshEntity(target), "Spawn the target in front of the drinker");
+                    TavernQuality.qualify(sculkSpecial, qualities[i]).finishUsingItem(level, drinker);
+                    float dealtDamage = targetHealth - target.getHealth();
+                    helper.assertTrue(Math.abs(dealtDamage - expectedDamage) < 1.0E-4F,
+                            qualities[i] + " Sculk Special deals " + expectedDamage + " damage, got " + dealtDamage);
+
+                    target.setHealth(targetHealth);
+                    target.invulnerableTime = 0;
+                    shriekAttack.applyEffectTick(drinker, i);
+                    dealtDamage = targetHealth - target.getHealth();
+                    helper.assertTrue(Math.abs(dealtDamage - expectedDamage) < 1.0E-4F,
+                            "Shriek Attack tick deals " + expectedDamage + " damage at level " + (i + 1) + ", got " + dealtDamage);
+                } finally {
+                    target.discard();
+                }
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void standardPrimaryDrinkEffectsReadAndApplyAcrossAllQualities(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            Quality[] qualities = {Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND};
+            double[] durationMults = {1.0, 1.5, 1.5, 3.0};
+            int[] ampAdditions = {0, 0, 1, 2};
+            var drinker = EntityType.COW.create(helper.getLevel());
+
+            // 1. Ghastly Spirits: Levitation I (15s) scales up across all four qualities; Slow Falling keeps beneficial QF scaling.
+            var ghastly = item("dungeonsdelight:ghastly_spirits");
+            for (int i = 0; i < qualities.length; i++) {
+                var stack = qualifyStandardDrink(ghastly, qualities[i]);
+                var props = stack.getFoodProperties(drinker);
+                var lev = findEffect(props.getEffects(), MobEffects.LEVITATION);
+                int expectedDur = (int) (300 * durationMults[i]);
+                int expectedAmp = ampAdditions[i];
+                helper.assertTrue(lev != null && lev.getFirst().getDuration() == expectedDur
+                                && lev.getFirst().getAmplifier() == expectedAmp && lev.getSecond() == 1.0F,
+                        "Ghastly Spirits getFoodProperties scales Levitation at " + qualities[i] + ": " + lev);
+                drinker.removeAllEffects();
+                stack.copy().finishUsingItem(helper.getLevel(), drinker);
+                var applied = drinker.getEffect(MobEffects.LEVITATION);
+                helper.assertTrue(applied != null && applied.getDuration() == expectedDur
+                                && applied.getAmplifier() == expectedAmp,
+                        "Drinking Ghastly Spirits applies Levitation at " + qualities[i] + ": " + applied);
+            }
+
+            // 2. Withering Dross: Blindness stays at level I, while Weakness, Slowness and Wither also scale in level.
+            var dross = item("brewinandchewin:withering_dross");
+            var tipsy = effect("brewinandchewin:tipsy");
+            var intoxication = effect("brewinandchewin:intoxication");
+            record BaseEffect(MobEffect mobEffect, int ticks) {}
+            List<BaseEffect> drossEffects = List.of(
+                    new BaseEffect(MobEffects.BLINDNESS, 200),
+                    new BaseEffect(MobEffects.WEAKNESS, 3000),
+                    new BaseEffect(MobEffects.MOVEMENT_SLOWDOWN, 3000),
+                    new BaseEffect(MobEffects.WITHER, 1200)
+            );
+            for (int i = 0; i < qualities.length; i++) {
+                var stack = qualifyStandardDrink(dross, qualities[i]);
+                var readEffects = stack.getFoodProperties(drinker).getEffects();
+                for (var spec : drossEffects) {
+                    var found = findEffect(readEffects, spec.mobEffect());
+                    int expectedDur = (int) (spec.ticks() * durationMults[i]);
+                    int expectedAmp = spec.mobEffect() == MobEffects.BLINDNESS ? 0 : ampAdditions[i];
+                    helper.assertTrue(found != null && found.getFirst().getDuration() == expectedDur
+                                    && found.getFirst().getAmplifier() == expectedAmp && found.getSecond() == 1.0F,
+                            "Withering Dross getFoodProperties keeps " + spec.mobEffect() + " at " + qualities[i] + ": " + found);
+                }
+                if (qualities[i] == Quality.DIAMOND) {
+                    helper.assertTrue(findEffect(readEffects, intoxication) == null,
+                            "Unlisted harmful Intoxication on Withering Dross still follows QF removal at DIAMOND");
+                }
+                drinker.removeAllEffects();
+                stack.copy().finishUsingItem(helper.getLevel(), drinker);
+                for (var spec : drossEffects) {
+                    var applied = drinker.getEffect(spec.mobEffect());
+                    int expectedDur = (int) (spec.ticks() * durationMults[i]);
+                    int expectedAmp = spec.mobEffect() == MobEffects.BLINDNESS ? 0 : ampAdditions[i];
+                    helper.assertTrue(applied != null && applied.getDuration() == expectedDur
+                                    && applied.getAmplifier() == expectedAmp,
+                            "Drinking Withering Dross applies " + spec.mobEffect() + " at " + qualities[i] + ": " + applied);
+                }
+            }
+            drinker.removeAllEffects();
+            qualifyStandardDrink(dross, Quality.DIAMOND).finishUsingItem(helper.getLevel(), drinker);
+            var diamondWither = drinker.getEffect(MobEffects.WITHER);
+            helper.assertTrue(diamondWither != null && diamondWither.getAmplifier() == 2 && diamondWither.getDuration() == 3600,
+                    "Diamond Withering Dross applies Wither III for 180s (3600 ticks), got " + diamondWither);
+            helper.assertTrue(tipsy == null || findEffect(qualifyStandardDrink(dross, Quality.DIAMOND).getFoodProperties(drinker).getEffects(), tipsy) != null
+                            || findEffect(qualifyStandardDrink(dross, Quality.NONE).getFoodProperties(drinker).getEffects(), tipsy) == null,
+                    "Tipsy keeps its original QF handling");
+
+            // 3. Dread Nog: Bad Omen I (60 min = 72000t) scales across all qualities and stacks up to V (amp 4) taking max duration.
+            var dreadNog = item("brewinandchewin:dread_nog");
+            for (int i = 0; i < qualities.length; i++) {
+                var stack = qualifyStandardDrink(dreadNog, qualities[i]);
+                var badOmen = findEffect(stack.getFoodProperties(drinker).getEffects(), MobEffects.BAD_OMEN);
+                int expectedDur = (int) (72000 * durationMults[i]);
+                int expectedAmp = ampAdditions[i];
+                helper.assertTrue(badOmen != null && badOmen.getFirst().getDuration() == expectedDur
+                                && badOmen.getFirst().getAmplifier() == expectedAmp && badOmen.getSecond() == 1.0F,
+                        "Dread Nog getFoodProperties scales Bad Omen at " + qualities[i] + ": " + badOmen);
+                drinker.removeAllEffects();
+                stack.copy().finishUsingItem(helper.getLevel(), drinker);
+                var applied = drinker.getEffect(MobEffects.BAD_OMEN);
+                helper.assertTrue(applied != null && applied.getDuration() == expectedDur
+                                && applied.getAmplifier() == expectedAmp,
+                        "Single Dread Nog applies scaled Bad Omen at " + qualities[i] + ": " + applied);
+            }
+            // Repeated drinking stacking: NONE -> NONE (II, 72000) -> DIAMOND (V capped, 216000) -> DIAMOND (stays V, 216000)
+            drinker.removeAllEffects();
+            qualifyStandardDrink(dreadNog, Quality.NONE).finishUsingItem(helper.getLevel(), drinker);
+            qualifyStandardDrink(dreadNog, Quality.NONE).finishUsingItem(helper.getLevel(), drinker);
+            var stacked = drinker.getEffect(MobEffects.BAD_OMEN);
+            helper.assertTrue(stacked != null && stacked.getAmplifier() == 1 && stacked.getDuration() == 72000,
+                    "Two ordinary Dread Nogs stack to Bad Omen II (60 min), got " + stacked);
+            qualifyStandardDrink(dreadNog, Quality.DIAMOND).finishUsingItem(helper.getLevel(), drinker);
+            stacked = drinker.getEffect(MobEffects.BAD_OMEN);
+            helper.assertTrue(stacked != null && stacked.getAmplifier() == 4 && stacked.getDuration() == 216000,
+                    "Drinking diamond Dread Nog after II caps at Bad Omen V and takes the longer 180 min duration, got " + stacked);
+            qualifyStandardDrink(dreadNog, Quality.NONE).finishUsingItem(helper.getLevel(), drinker);
+            stacked = drinker.getEffect(MobEffects.BAD_OMEN);
+            helper.assertTrue(stacked != null && stacked.getAmplifier() == 4 && stacked.getDuration() == 216000,
+                    "Drinking ordinary Dread Nog at V keeps level V and preserves the longer 180 min duration, got " + stacked);
+
+            // 4. Glittering Grenadine: Glowing (30s = 600t) scales duration across all qualities.
+            var grenadine = item("brewinandchewin:glittering_grenadine");
+            for (int i = 0; i < qualities.length; i++) {
+                var stack = qualifyStandardDrink(grenadine, qualities[i]);
+                var glowing = findEffect(stack.getFoodProperties(drinker).getEffects(), MobEffects.GLOWING);
+                int expectedDur = (int) (600 * durationMults[i]);
+                helper.assertTrue(glowing != null && glowing.getFirst().getDuration() == expectedDur
+                                && glowing.getFirst().getAmplifier() == 0 && glowing.getSecond() == 1.0F,
+                        "Glittering Grenadine getFoodProperties scales Glowing at " + qualities[i] + ": " + glowing);
+                drinker.removeAllEffects();
+                stack.copy().finishUsingItem(helper.getLevel(), drinker);
+                var applied = drinker.getEffect(MobEffects.GLOWING);
+                helper.assertTrue(applied != null && applied.getDuration() == expectedDur && applied.getAmplifier() == 0,
+                        "Drinking Glittering Grenadine applies Glowing at " + qualities[i] + ": " + applied);
+            }
+
+            // 5. Scarlet Mist: Youkaified I (60s = 1200t) scales level/duration and increases MAX_HEALTH from +20 to +60.
+            var scarletMist = item("youkaishomecoming:scarlet_mist");
+            var youkaified = effect("youkaishomecoming:youkaified");
+            var scarletDrinker = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ScarletMistTest"));
+            scarletDrinker.removeAllEffects();
+            double baseMaxHealth = scarletDrinker.getAttributeValue(Attributes.MAX_HEALTH);
+            double[] expectedBonus = {20.0, 20.0, 40.0, 60.0};
+            for (int i = 0; i < qualities.length; i++) {
+                var stack = qualifyStandardDrink(scarletMist, qualities[i]);
+                var read = findEffect(stack.getFoodProperties(scarletDrinker).getEffects(), youkaified);
+                int expectedDur = (int) (1200 * durationMults[i]);
+                int expectedAmp = ampAdditions[i];
+                helper.assertTrue(read != null && read.getFirst().getDuration() == expectedDur
+                                && read.getFirst().getAmplifier() == expectedAmp && read.getSecond() == 1.0F,
+                        "Scarlet Mist getFoodProperties scales Youkaified at " + qualities[i] + ": " + read);
+                scarletDrinker.removeAllEffects();
+                stack.copy().finishUsingItem(helper.getLevel(), scarletDrinker);
+                var applied = scarletDrinker.getEffect(youkaified);
+                double actualBonus = scarletDrinker.getAttributeValue(Attributes.MAX_HEALTH) - baseMaxHealth;
+                helper.assertTrue(applied != null && applied.getDuration() == expectedDur
+                                && applied.getAmplifier() == expectedAmp
+                                && Math.abs(actualBonus - expectedBonus[i]) < 1.0E-4,
+                        "Scarlet Mist at " + qualities[i] + " grants +" + expectedBonus[i] + " max health, got +" + actualBonus);
+            }
+            scarletDrinker.removeAllEffects();
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void unlistedDrinksAndEffectsFollowOriginalQfRules(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            var drinker = EntityType.COW.create(helper.getLevel());
+
+            // Control 1: Bellini Cocktail's 5s Nausea is NOT in the primary-effect table and follows normal QF harmful scaling.
+            var bellini = item("fruitsdelight:bellini_cocktail");
+            var belliniNone = findEffect(qualifyStandardDrink(bellini, Quality.NONE).getFoodProperties(drinker).getEffects(), MobEffects.CONFUSION);
+            var belliniIron = findEffect(qualifyStandardDrink(bellini, Quality.IRON).getFoodProperties(drinker).getEffects(), MobEffects.CONFUSION);
+            var belliniGold = findEffect(qualifyStandardDrink(bellini, Quality.GOLD).getFoodProperties(drinker).getEffects(), MobEffects.CONFUSION);
+            var belliniDiamond = findEffect(qualifyStandardDrink(bellini, Quality.DIAMOND).getFoodProperties(drinker).getEffects(), MobEffects.CONFUSION);
+            helper.assertTrue(belliniNone != null && belliniNone.getFirst().getDuration() == 100 && belliniNone.getSecond() == 1.0F,
+                    "Ordinary Bellini keeps its base 5s Nausea, got " + belliniNone);
+            helper.assertTrue(belliniIron != null && belliniIron.getFirst().getDuration() == 66
+                            && Math.abs(belliniIron.getSecond() - 0.7F) < 1.0E-4,
+                    "Iron Bellini reduces Nausea to 66 ticks and 70% probability, got " + belliniIron);
+            helper.assertTrue(belliniGold == null && belliniDiamond == null,
+                    "Gold and Diamond Bellini remove Nausea via normal QF harmful scaling");
+
+            // Control 2: Listed drink preserves order, clamps probability to [0, 1], keeps item-attached extra QF effects,
+            // and still delegates unlisted harmful effects to the original QF handler.
+            var drossDiamond = qualifyStandardDrink(item("brewinandchewin:withering_dross"), Quality.DIAMOND);
+            var extraTag = new CompoundTag();
+            extraTag.putDouble("chance", 0.5);
+            new MobEffectInstance(MobEffects.LUCK, 100, 0).save(extraTag);
+            var extraList = new ListTag();
+            extraList.add(extraTag);
+            drossDiamond.getOrCreateTagElement("quality_food").put("effects", extraList);
+
+            var custom = new FoodProperties.Builder()
+                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 0), 1.0F)
+                    .effect(() -> new MobEffectInstance(MobEffects.WITHER, 100, 0), 0.75F)
+                    .effect(() -> new MobEffectInstance(MobEffects.POISON, 100, 0), 1.0F)
+                    .effect(() -> new MobEffectInstance(MobEffects.WEAKNESS, 200, 0), 0.25F)
+                    .build();
+            var handled = FoodUtils.handleFoodProperties(drossDiamond, custom).getEffects();
+            helper.assertTrue(handled.size() == 4
+                            && handled.get(0).getFirst().getEffect() == MobEffects.REGENERATION
+                            && handled.get(1).getFirst().getEffect() == MobEffects.WITHER
+                            && handled.get(1).getFirst().getDuration() == 300
+                            && handled.get(1).getFirst().getAmplifier() == 2
+                            && handled.get(1).getSecond() == 1.0F
+                            && handled.get(2).getFirst().getEffect() == MobEffects.WEAKNESS
+                            && handled.get(2).getFirst().getDuration() == 600
+                            && handled.get(2).getFirst().getAmplifier() == 2
+                            && Math.abs(handled.get(2).getSecond() - 0.75F) < 1.0E-4
+                            && handled.get(3).getFirst().getEffect() == MobEffects.LUCK
+                            && Math.abs(handled.get(3).getSecond() - 0.5F) < 1.0E-4,
+                    "Preserve entry order, clamp probability, drop unlisted Poison, and append extra NBT effects: " + handled);
+        });
+        helper.succeed();
+    }
+
+    private static void withPackQualityConfig(Runnable test) {
+        Map<Quality, double[]> savedDoubles = new EnumMap<>(Quality.class);
+        Map<Quality, Integer> savedAmps = new EnumMap<>(Quality.class);
+        for (Quality quality : List.of(Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+            QualityConfig config = ServerConfig.QUALITY_CONFIG.get(quality);
+            if (config == null) continue;
+            savedDoubles.put(quality, new double[]{config.durationMultiplier.get(), config.probabilityAddition.get()});
+            savedAmps.put(quality, config.amplifierAddition.get());
+        }
+        try {
+            setQualityConfig(Quality.IRON, 1.5, 0, 0.3);
+            setQualityConfig(Quality.GOLD, 1.5, 1, 0.4);
+            setQualityConfig(Quality.DIAMOND, 3.0, 2, 0.5);
+            test.run();
+        } finally {
+            savedDoubles.forEach((quality, values) -> setQualityConfig(quality, values[0], savedAmps.get(quality), values[1]));
+        }
+    }
+
+    private static void setQualityConfig(Quality quality, double durationMultiplier, int amplifierAddition, double probabilityAddition) {
+        QualityConfig config = ServerConfig.QUALITY_CONFIG.get(quality);
+        if (config == null) return;
+        config.durationMultiplier.set(durationMultiplier);
+        config.amplifierAddition.set(amplifierAddition);
+        config.probabilityAddition.set(probabilityAddition);
+    }
+
+    private static ItemStack qualifyStandardDrink(Item item, Quality quality) {
+        var stack = QualityFoodFluidsApi.clearItemQuality(new ItemStack(item));
+        if (quality != Quality.NONE) QualityUtils.applyQuality(stack, quality);
+        return stack;
+    }
+
+    private static Pair<MobEffectInstance, Float> findEffect(List<Pair<MobEffectInstance, Float>> effects, MobEffect target) {
+        return effects.stream().filter(entry -> entry.getFirst().getEffect() == target).findFirst().orElse(null);
+    }
+
+    private static Item item(String value) { return ForgeRegistries.ITEMS.getValue(id(value)); }
+
+    private static MobEffect effect(String value) { return ForgeRegistries.MOB_EFFECTS.getValue(id(value)); }
 
     private static TavernBarrelBatch batch(BarrelBlockEntity barrel) {
         return ((TavernBarrelAccess) barrel).createdelightcore$getQualityBatch();
