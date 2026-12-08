@@ -306,6 +306,16 @@ dependencies {
     compileOnly fg.deobf("curse.maven:northeast-china-delight-1733076:9495077")
     testRuntimeOnly fg.deobf("curse.maven:northeast-china-delight-1733076:9495077")
     testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-tavern-1475175:8350841")
+    if (file("${rootDir}/../mods/kaleidoscope_world_liquor-1.2.0-forge-mc1.20.1-all.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:kaleidoscope_world_liquor-1.2.0-forge-mc1.20.1:all")
+    } else {
+        testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-world-liquor-1502365:9666349")
+    }
+    if (file("${rootDir}/../mods/kaleidoscope_fruit_brew_forge_1.20.1-1.0.2.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:kaleidoscope_fruit_brew_forge_1.20.1:1.0.2")
+    } else {
+        testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-fruit-brew-1529404:8381689")
+    }
     // Optional Monster Pot batch/quality integration, matching the pack's 1.3.0 jar.
     compileOnly fg.deobf("curse.maven:dungeons-delight-1258923:8150763")
     testRuntimeOnly fg.deobf("curse.maven:dungeons-delight-1258923:8150763")

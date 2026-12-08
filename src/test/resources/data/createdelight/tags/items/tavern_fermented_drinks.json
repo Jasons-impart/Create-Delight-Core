@@ -1,1 +1,8 @@
-{"replace": false, "values": ["farmersdelight:apple_cider"]}
+{
+  "replace": false,
+  "values": [
+    "farmersdelight:apple_cider",
+    "kaleidoscope_world_liquor:maotai",
+    "kaleidoscope_world_liquor:absolut_vodka"
+  ]
+}

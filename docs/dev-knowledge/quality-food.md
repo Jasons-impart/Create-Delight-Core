@@ -24,9 +24,24 @@ CDC 的 `QualityFoodMixin.applyQualityFromIngredientsMixin` 会拦截上述掷�
 
 ## 即时效果与品质
 
-QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <= 0` 的效果，未区分即时效果。`quality_food.FoodEffectQualityMixin` 仅将即时效果的时长检查阈值改为 -1，使零时长即时效果保留原时长；非即时效果的正时长要求、负等级过滤、品质无效与黑名单早退、QF 的等级和概率计算均沿用原逻辑。补丁只在 QF 存在时加载。
+QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <= 0` 的效果。`quality_food.FoodEffectQualityMixin` 将即时效果的时长检查阈值改为 -1，保留零时长即时效果。QF 仍检查非即时效果的正时长、负等级、品质有效性和黑名单。补丁只在 QF 存在时加载。
 
-森罗受此问题影响的原始数据包括佳丽私酿的瞬间治疗、教父的至高点、螺丝起子的倒立和幽匿特调的尖啸攻击，招牌鸡尾酒继承的零时长即时效果也经过同一入口。Tavern 的三个自定义即时技能不读取效果等级，修复后仍使用原技能伤害规则。招牌鸡尾酒原生以整秒保存药水时长，不足一秒的非即时效果仍可能被截为零，并继续遵守正时长校验。对应回归使用真实酒效映射，覆盖四品质、签名鸡尾酒 NBT、实际瞬间治疗，以及持续效果和有害效果的 QF 规则；升级 QF 后复核或移除条件见[兼容补丁台账](compatibility-patches.md)。
+佳丽私酿的瞬间治疗、教父的至高点、螺丝起子的倒立、幽匿特调的尖啸攻击和招牌鸡尾酒继承的零时长即时效果均经过这个入口。招牌鸡尾酒原生以整秒保存药水时长，不足一秒的非即时效果仍会遵守正时长校验。对应回归使用真实酒效映射，覆盖四档品质、签名鸡尾酒 NBT、实际瞬间治疗，以及持续效果和有害效果的 QF 规则。升级 QF 后的复核条件见[兼容补丁台账](compatibility-patches.md)。
+
+`FoodEffectQualityMixin` 拦截 `FoodUtils.handleFoodProperties` 第一次 `List.forEach`，按饮品 ID 与效果 ID 匹配 17 款饮品的 20 组主效果。全部匹配项按当前 QF 正面效果配置计算时长和概率，并按原顺序写入 `FoodProperties.Builder`。时长取整数 tick，概率范围为 `[0, 1]`。未命中和黑名单条目交回原处理器，物品附加效果、零时长瞬发处理和 CDC 独立醉酒沿用各自的计算路径。
+
+- 13 组主效果同时缩放时长与等级，包括凋零糟粕的虚弱、缓慢、凋零。普通／铁／金／钻石按整合包配置将时长乘以 1／1.5／1.5／3，并增加 0／0／1／2 级。
+- 7 组主效果命中 `CREATEDELIGHTCORE_DURATION_ONLY_EFFECTS`，按相同倍率缩放时长，保持原等级。覆盖森罗果酿的 `astringent`、`sliding`、`rage_aura`、`glowing`，以及绝对伏特加的反转重力、闪光果浆的发光和凋零糟粕的失明。
+- 同一集合包含原版、森罗酒馆、世界名酒、SMC 和甜果乐事的 25 个效果 ID。`modifyEffect` 的有益分支命中集合时将品质等级增量置零，任意食物和饮品都使用 QF 的正面时长与概率配置。普通有害效果由 QF 缩减，凋零糟粕的失明按上面的主效果规则处理。
+- 长岛冰茶沿用原生传送。宿命之海 I 级施加 300 tick 饥饿 I，II 级施加 300 tick 生命恢复 II，III 级及以上再加 600 tick 伤害吸收 II。螺丝起子的倒立以饮用者碰撞箱为基准，I 级向外扩展 16 格，每高一级多扩展 8 格。即时饮用与效果 tick 共用同一范围计算。
+- 教父的至高点使用 `MOTION_BLOCKING` 高度图传送至当前位置正上方的最高地表。I 级施加 600 tick 饥饿 I，II 级施加 300 tick 缓降和生命恢复 I，III 级及以上施加 300 tick 缓降和生命恢复 II，再加 600 tick 伤害吸收 I。
+- 幽匿特调的尖啸攻击向视线方向发射音波。I 级伤害为饮用者当前生命值的 1.2 倍，每高一级增加 0.3 倍。至高点与尖啸攻击的即时饮用和效果 tick 共用同一等级规则。
+
+## 酒类物品提示
+
+森罗瓶酒、森罗果酿、沿用森罗瓶型的世界名酒和醋的文字提示显示 QF 品质，并在有颜色定义时显示颜色。`TavernQuality.tooltipEffects` 为这些 `DrinkBlockItem` 复用饮用效果，`AlcoholTooltips` 按 QF 客户端选项添加 `EffectComponent`，由 QF 显示效果图标和概率。世界名酒瓶优先使用附属模组的颜色名称和 RGB，其他瓶装饮品使用森罗原生颜色标签。
+
+`CocktailBlockItem` 及其子类显示 QF 品质，并通过 `PotionUtils.addPotionTooltip` 以原版文字格式显示必定生效的饮用效果。整合包 `03_tavern_jeed.js` 为长岛冰茶和教父登记传送触发的饥饿、生命恢复和伤害吸收，并为教父登记缓降。
 
 ## 两条写入策略
 
@@ -70,9 +85,11 @@ QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <
 
 雪克杯使用森罗原生 `cocktail_ingredient` 标签识别基酒，并按实际投入的物品栈检查铁品质。原版药水沿用森罗的投料与玻璃瓶余物。外部基酒投料成功后优先使用原生合成余物，再查 `ItemFluidContainers` 的空容器。包侧增加外部基酒时只配置原生颜色标签。
 
+`createdelight:tavern_fermented_drinks` 中使用森罗 `DrinkBlockItem` 的附属瓶酒，同步使用原生瓶酒的第三档酒效。`createdelight:tavern_cocktails` 使附属 `CocktailBlockItem` 的调制、摆放取回和 CGT 瓶液转换读写标准品质。雪克杯总标签下的 `createdelight:tavern_shaker_mixers` 允许普通品质辅料入杯，返还余物，并在固定配方和自由调酒的品质计算中跳过这些辅料。
+
 魔法烹饪锅的黄油与黄油啤酒、怪物锅的迷人血玛丽在成品生成时按实际扣除的食材结算 QFF 品质。内部餐食槽仍有成品时等待其转出。怪物锅对迷人血玛丽的自动出料比较物品及 NBT，避免把不同品质并进同一堆叠。
 
-父包在 `kubejs/server_scripts/Kaleidoscope Tavern/recipe.js` 逐条覆盖 24 条原生酒桶配方，保留原 ID、材料、基液、瓶器和 2400 tick 工时，显式加入干酵母。酵母沿用普通原料的产量计算，每瓶一份，满额 16 瓶需 16 份；不增加独立酵母标签、槽位、存档字段或 CDC 缺料等待。开盖时投料，盖上后沿用酒类配方原生匹配与扣料。压榨不要求酵母，酒类 JEI 各原料显示为 16 份。
+父包在 `kubejs/server_scripts/Kaleidoscope Tavern/recipe.js` 按原 ID 覆盖 24 条原生酒桶配方，使用森罗空瓶、2400 tick 和每瓶一份干酵母。酵母沿用普通原料的产量计算，满额 16 瓶需 16 份。开盖时投料，盖上后沿用酒类配方原生匹配与扣料。酒类 JEI 各原料显示为 16 份。
 
 原生酒桶按 `hashCode` 偏移每 97 个世界 tick 检查一次配方。GameTest 使用 `succeedWhen` 随真实 tick 重试，每次回调内安装和恢复临时配方。手工构造的 `BarrelRecipe` 要像原生 serializer 一样用 `Ingredient.EMPTY` 补齐四格，供 `RecipeMatcher` 匹配四个输入槽。
 

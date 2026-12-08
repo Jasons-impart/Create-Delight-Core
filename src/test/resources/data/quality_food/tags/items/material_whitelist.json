@@ -45,6 +45,22 @@
     "kaleidoscope_tavern:depth_charge",
     "kaleidoscope_tavern:nether_special",
     "kaleidoscope_tavern:bloody_mary",
-    "kaleidoscope_tavern:sculk_special"
+    "kaleidoscope_tavern:sculk_special",
+    "kaleidoscope_world_liquor:shrimp_cocktail",
+    "kaleidoscope_world_liquor:jerk",
+    "kaleidoscope_world_liquor:around_the_world",
+    "kaleidoscope_world_liquor:maotai",
+    "kaleidoscope_world_liquor:absolut_vodka",
+    "kaleidoscope_world_liquor:long_island_iced_tea",
+    "kaleidoscope_fruit_brew:persimmon_wine",
+    "kaleidoscope_fruit_brew:mangosteen_wine",
+    "kaleidoscope_fruit_brew:mango_wine",
+    "kaleidoscope_fruit_brew:glowberry_wine",
+    "dungeonsdelight:ghastly_spirits",
+    "brewinandchewin:withering_dross",
+    "brewinandchewin:dread_nog",
+    "brewinandchewin:glittering_grenadine",
+    "youkaishomecoming:scarlet_mist",
+    "fruitsdelight:bellini_cocktail"
   ]
 }
