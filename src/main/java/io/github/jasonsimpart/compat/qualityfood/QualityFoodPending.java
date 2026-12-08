@@ -37,6 +37,7 @@ import java.nio.file.Path;
 
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodJournal.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodPendingStore.*;
+import de.cadentem.quality_food.core.codecs.Quality;
 
 final class QualityFoodPending {
     private QualityFoodPending() {

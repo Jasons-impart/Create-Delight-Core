@@ -1,6 +1,7 @@
 package io.github.jasonsimpart.compat.createmetallurgy.backport;
 
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import fr.lucreeper74.createmetallurgy.content.blocks.industrial_crucible.CrucibleBlockEntity;
 import fr.lucreeper74.createmetallurgy.content.blocks.industrial_crucible.foundry.FoundryItemHandler;
 import fr.lucreeper74.createmetallurgy.content.blocks.industrial_crucible.foundry.FoundryTank;
@@ -10,15 +11,19 @@ import fr.lucreeper74.createmetallurgy.utils.SideAttachment;
 import io.github.jasonsimpart.mixin.createmetallurgy.CrucibleAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
+import javax.annotation.Nonnull;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -32,7 +37,7 @@ public final class AlloyingBackportLogic {
 
     public static void tickCrucible(CrucibleBlockEntity be) {
         Level level = be.getLevel();
-        if (level == null || level.isClientSide() || !be.isController()) {
+        if (level == null || level.isClientSide || !be.isController()) {
             return;
         }
 
@@ -86,8 +91,8 @@ public final class AlloyingBackportLogic {
             }
 
             for (Direction dir : Direction.values()) {
-                BlockPos neighborPos = currentPos.relative(dir);
-                if (!visited.add(neighborPos)) {
+                BlockPos neighborPos = Objects.requireNonNull(currentPos.relative(Objects.requireNonNull(dir)));
+                if (visited.contains(neighborPos)) {
                     continue;
                 }
 
@@ -99,6 +104,7 @@ public final class AlloyingBackportLogic {
                     continue;
                 }
 
+                visited.add(neighborPos);
                 queue.addLast(neighborPos);
             }
         }
@@ -107,8 +113,11 @@ public final class AlloyingBackportLogic {
     }
 
     private static ProcessingRecipe<?, ?> findMatchingRecipe(CrucibleBlockEntity be, RecipeManager manager) {
-        for (var holder : manager.getAllRecipesFor(CMRecipeTypes.ALLOYING.getType())) {
-            if (!(holder.value() instanceof ProcessingRecipe<?, ?> processing)) {
+        List<net.minecraft.world.item.crafting.RecipeHolder<Recipe<RecipeInput>>> holders =
+                manager.getAllRecipesFor(getAlloyingRecipeType());
+        for (net.minecraft.world.item.crafting.RecipeHolder<Recipe<RecipeInput>> holder : holders) {
+            Recipe<?> recipe = holder.value();
+            if (!(recipe instanceof ProcessingRecipe<?, ?> processing)) {
                 continue;
             }
             if (!FoundryRecipe.matchHeatCondition(be, processing)) {
@@ -126,7 +135,13 @@ public final class AlloyingBackportLogic {
         return null;
     }
 
-    private static boolean matchItemIngredients(FoundryItemHandler inv, List<Ingredient> ingredients) {
+    @Nonnull
+    @SuppressWarnings("unchecked")
+    private static RecipeType<Recipe<RecipeInput>> getAlloyingRecipeType() {
+        return (RecipeType<Recipe<RecipeInput>>) (RecipeType<?>) Objects.requireNonNull(CMRecipeTypes.ALLOYING.getType());
+    }
+
+    private static boolean matchItemIngredients(FoundryItemHandler inv, NonNullList<Ingredient> ingredients) {
         if (ingredients.isEmpty()) {
             return true;
         }
@@ -137,7 +152,8 @@ public final class AlloyingBackportLogic {
                 if (used[i]) {
                     continue;
                 }
-                if (ingredient.test(inv.getStackInSlot(i))) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (ingredient.test(stack)) {
                     used[i] = true;
                     matched = true;
                     break;
@@ -150,7 +166,7 @@ public final class AlloyingBackportLogic {
         return true;
     }
 
-    private static boolean matchFluidIngredients(FoundryTank tank, List<SizedFluidIngredient> ingredients) {
+    private static boolean matchFluidIngredients(FoundryTank tank, NonNullList<SizedFluidIngredient> ingredients) {
         if (ingredients.isEmpty()) {
             return true;
         }
@@ -173,11 +189,19 @@ public final class AlloyingBackportLogic {
         FoundryTank tank = be.getTank();
         FoundryItemHandler inputInv = ((CrucibleAccess) be).createdelightcore$getFoundryData().getInputInv();
 
+        if (!matchItemIngredients(inputInv, recipe.getIngredients())) {
+            return;
+        }
+        if (!matchFluidIngredients(tank, recipe.getFluidIngredients())) {
+            return;
+        }
+
         int totalOutput = 0;
         for (FluidStack result : recipe.getFluidResults()) {
             totalOutput += result.getAmount();
         }
-        if (tank.getCapacity() - tank.getFillAmount() < totalOutput) {
+        int availableSpace = tank.getCapacity() - tank.getFillAmount();
+        if (availableSpace < totalOutput) {
             return;
         }
 
@@ -186,7 +210,7 @@ public final class AlloyingBackportLogic {
         produceFluidResults(tank, recipe.getFluidResults());
     }
 
-    private static void consumeItemIngredients(FoundryItemHandler inv, List<Ingredient> ingredients) {
+    private static void consumeItemIngredients(FoundryItemHandler inv, NonNullList<Ingredient> ingredients) {
         for (Ingredient ingredient : ingredients) {
             for (int i = 0; i < inv.getSlots(); i++) {
                 ItemStack stack = inv.getStackInSlot(i);
@@ -204,7 +228,7 @@ public final class AlloyingBackportLogic {
         }
     }
 
-    private static void consumeFluidIngredients(FoundryTank tank, List<SizedFluidIngredient> ingredients) {
+    private static void consumeFluidIngredients(FoundryTank tank, NonNullList<SizedFluidIngredient> ingredients) {
         for (SizedFluidIngredient ingredient : ingredients) {
             int remaining = ingredient.amount();
             for (FluidStack fluid : tank.getFluids()) {
@@ -212,7 +236,8 @@ public final class AlloyingBackportLogic {
                     continue;
                 }
                 int drainAmount = Math.min(remaining, fluid.getAmount());
-                FluidStack toDrain = fluid.copyWithAmount(drainAmount);
+                FluidStack toDrain = fluid.copy();
+                toDrain.setAmount(drainAmount);
                 tank.drain(toDrain, IFluidHandler.FluidAction.EXECUTE);
                 remaining -= drainAmount;
                 if (remaining <= 0) {
@@ -222,7 +247,7 @@ public final class AlloyingBackportLogic {
         }
     }
 
-    private static void produceFluidResults(FoundryTank tank, List<FluidStack> results) {
+    private static void produceFluidResults(FoundryTank tank, NonNullList<FluidStack> results) {
         for (FluidStack result : results) {
             tank.fill(result.copy(), IFluidHandler.FluidAction.EXECUTE);
         }
