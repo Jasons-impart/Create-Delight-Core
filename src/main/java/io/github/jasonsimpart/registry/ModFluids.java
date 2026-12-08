@@ -1,6 +1,7 @@
 package io.github.jasonsimpart.registry;
 
 import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.content.fluid.GeneticCultureFluidType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -38,6 +39,9 @@ public final class ModFluids {
 
     public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, CreateDelightCore.MODID);
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, CreateDelightCore.MODID);
+
+    // NBT 驱动的虚拟流体：外观由每个 FluidStack 自带，不占方块与桶。
+    public static final SimpleFluid GENETIC_CULTURE = geneticCultureFluid();
 
     // 工业/原料流体：有方块、有桶。
     public static final SimpleFluid FUEL_MIXTURES = simpleWaterLikeFluid("fuel_mixtures", 0x8470FF);
@@ -131,19 +135,25 @@ public final class ModFluids {
     public static final SimpleFluid MOLTEN_GLASS = simpleLavaTexturedFluid("molten_glass", 0xDDF8FF);
     public static final SimpleFluid MOLTEN_QUARTZ_GLASS = simpleLavaTexturedFluid("molten_quartz_glass", 0xF7F4E8);
     public static final SimpleFluid MOLTEN_QUARTZ_VIBRANT_GLASS = simpleLavaTexturedFluid("molten_quartz_vibrant_glass", 0xA6F4FF);
-    public static final SimpleFluid SLIME = textureFluid("slime", 25);
-    public static final SimpleFluid FERROUSLIME = textureFluid("ferrouslime", 25);
-    public static final SimpleFluid CHORUSSLIME = textureFluid("chorusslime", 25);
-    public static final SimpleFluid NUCLEAR_WASTE = textureFluid("nuclear_waste");
+    public static final SimpleFluid SLIME = slimeFluid("slime");
+    public static final SimpleFluid FERROUSLIME = slimeFluid("ferrouslime");
+    public static final SimpleFluid CHORUSSLIME = slimeFluid("chorusslime");
+    public static final SimpleFluid NUCLEAR_WASTE = simpleFluid("nuclear_waste", 0xFFFFFF,
+            ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/nuclear_waste/still"),
+            ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/nuclear_waste/flowing"),
+            null, 5, true, true,
+            FluidType.Properties.create().viscosity(2000).density(1400).lightLevel(5)
+                    .canHydrate(true).canDrown(true).canSwim(true),
+            io.github.jasonsimpart.content.fluid.RadiationFluidType::new);
 
     // 配方专用流体：只注册源/流动流体，没有方块和桶。
     public static final SimpleFluid LUSH_CONFITURE_JELLY_FLUID = stillOnlyRecipeFluid("lush_confiture_jelly");
     public static final SimpleFluid LUSH_CONFITURE_JELLO_FLUID = stillOnlyRecipeFluid("lush_confiture_jello");
-    public static final SimpleFluid BASE_SYRUP_FLUID = stillOnlyRecipeFluid("base_syrup");
-    public static final SimpleFluid STRAWBERRY_SYRUP_FLUID = stillOnlyRecipeFluid("strawberry_syrup");
-    public static final SimpleFluid VANILLA_SYRUP_FLUID = stillOnlyRecipeFluid("vanilla_syrup");
-    public static final SimpleFluid MINT_SYRUP_FLUID = stillOnlyRecipeFluid("mint_syrup");
-    public static final SimpleFluid BANANA_SYRUP_FLUID = stillOnlyRecipeFluid("banana_syrup");
+    public static final SimpleFluid BASE_SYRUP_FLUID = syrupFluid("base_syrup");
+    public static final SimpleFluid STRAWBERRY_SYRUP_FLUID = syrupFluid("strawberry_syrup");
+    public static final SimpleFluid VANILLA_SYRUP_FLUID = syrupFluid("vanilla_syrup");
+    public static final SimpleFluid MINT_SYRUP_FLUID = syrupFluid("mint_syrup");
+    public static final SimpleFluid BANANA_SYRUP_FLUID = syrupFluid("banana_syrup");
     public static final SimpleFluid FILLING = stillOnlyRecipeFluid("filling");
 
     // 咖啡配方专用流体：水贴图染色，没有方块和桶。
@@ -332,6 +342,37 @@ public final class ModFluids {
 
     // ---- 注册辅助方法 ----
 
+    private static SimpleFluid geneticCultureFluid() {
+        return simpleFluidWithType("genetic_culture", 0x7D8C6C,
+                ResourceLocation.parse("create:fluid/milk_still"),
+                ResourceLocation.parse("create:fluid/milk_flow"),
+                5, GeneticCultureFluidType::new);
+    }
+
+    /**
+     * 只注册流体本身（source + flowing），不带方块与桶，供配方和 JEI 使用。
+     */
+    private static SimpleFluid simpleFluidWithType(String name, int rgb, ResourceLocation stillTexture,
+                                                   ResourceLocation flowingTexture, int tickRate,
+                                                   FluidTypeFactory typeFactory) {
+        SimpleFluidReferences references = new SimpleFluidReferences(tickRate);
+        DeferredHolder<FluidType, FluidType> fluidType = FLUID_TYPES.register(name,
+                () -> typeFactory.create(FluidType.Properties.create()
+                        .descriptionId("fluid." + CreateDelightCore.MODID + "." + name), stillTexture, flowingTexture));
+        DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name,
+                () -> new BaseFlowingFluid.Source(references.properties()));
+        DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register("flowing_" + name,
+                () -> new BaseFlowingFluid.Flowing(references.properties()));
+        references.set(fluidType, source, flowing, null, null);
+        return new SimpleFluid(name, DEFAULT_THIN_FLUID_ALPHA << 24 | rgb, stillTexture, flowingTexture, null,
+                fluidType, source, flowing, null, null);
+    }
+
+    @FunctionalInterface
+    private interface FluidTypeFactory {
+        FluidType create(FluidType.Properties properties, ResourceLocation stillTexture, ResourceLocation flowingTexture);
+    }
+
     private static SimpleFluid simpleWaterLikeFluid(String name, int rgb) {
         return simpleFluid(name, rgb, WATER_STILL, WATER_FLOWING, WATER_OVERLAY);
     }
@@ -348,6 +389,25 @@ public final class ModFluids {
         ResourceLocation stillTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/still");
         ResourceLocation flowingTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/flowing");
         return simpleFluid(name, 0xFFFFFF, stillTexture, flowingTexture, null, tickRate);
+    }
+
+    /** 黏液类流体：保留 1.20.1 的减速/弹跳行为与黏稠物理参数。 */
+    private static SimpleFluid slimeFluid(String name) {
+        ResourceLocation stillTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/still");
+        ResourceLocation flowingTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/flowing");
+        return simpleFluid(name, 0xFFFFFF, stillTexture, flowingTexture, null, 25, true, true,
+                FluidType.Properties.create().viscosity(2000).density(1400)
+                        .canHydrate(false).supportsBoating(true)
+                        .sound(SoundActions.BUCKET_FILL, SoundEvents.SLIME_BLOCK_BREAK)
+                        .sound(SoundActions.BUCKET_EMPTY, SoundEvents.SLIME_BLOCK_BREAK),
+                io.github.jasonsimpart.content.fluid.SlimeFluidType::new);
+    }
+
+    /** 糖浆：保留 1.20.1 的翻译键与静态贴图规则，不生成方块与桶。 */
+    private static SimpleFluid syrupFluid(String name) {
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/still");
+        return simpleFluidWithType(name, 0xFFFFFF, texture, texture, 5,
+                io.github.jasonsimpart.content.fluid.SyrupFluidType::new);
     }
 
     private static SimpleFluid stillOnlyRecipeFluid(String name) {
@@ -390,9 +450,17 @@ public final class ModFluids {
     private static SimpleFluid simpleFluid(String name, int rgb, ResourceLocation stillTexture, ResourceLocation flowingTexture,
                                           ResourceLocation overlayTexture, int tickRate, boolean hasBlock, boolean hasBucket,
                                           FluidType.Properties typeProperties) {
+        return simpleFluid(name, rgb, stillTexture, flowingTexture, overlayTexture, tickRate, hasBlock, hasBucket,
+                typeProperties, (properties, stillTex, flowTex) -> new FluidType(properties));
+    }
+
+    /** 带方块与桶、但流体类型需要自定义行为（黏液、核废料）的流体。 */
+    private static SimpleFluid simpleFluid(String name, int rgb, ResourceLocation stillTexture, ResourceLocation flowingTexture,
+                                          ResourceLocation overlayTexture, int tickRate, boolean hasBlock, boolean hasBucket,
+                                          FluidType.Properties typeProperties, FluidTypeFactory typeFactory) {
         SimpleFluidReferences references = new SimpleFluidReferences(tickRate);
-        DeferredHolder<FluidType, FluidType> fluidType = FLUID_TYPES.register(name, () -> new FluidType(
-                typeProperties.descriptionId("fluid." + CreateDelightCore.MODID + "." + name)));
+        DeferredHolder<FluidType, FluidType> fluidType = FLUID_TYPES.register(name, () -> typeFactory.create(
+                typeProperties.descriptionId("fluid." + CreateDelightCore.MODID + "." + name), stillTexture, flowingTexture));
 
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(references.properties()));
         DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(references.properties()));

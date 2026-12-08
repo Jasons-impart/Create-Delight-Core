@@ -207,6 +207,13 @@ public final class Config {
             )
             .define("enableWaystonesMoneyTeleport", true);
 
+    public static final ModConfigSpec.ConfigValue<String> MONEY_CHAIN = BUILDER
+            .comment(
+                    "订单经济系统与通用货币换算使用的 Lightman's Currency coin chain。旧 Core 的 CDConfig.moneyChain 对应此项。",
+                    "Lightman's Currency coin chain used by the order economy and generic money conversion. Mirrors old Core's CDConfig.moneyChain."
+            )
+            .define("moneyChain", "main");
+
     public static final ModConfigSpec.ConfigValue<String> WAYSTONES_MONEY_CHAIN = BUILDER
             .comment(
                     "Waystones 传送扣款使用的 Lightman's Currency coin chain。",
@@ -247,10 +254,57 @@ public final class Config {
             .defineInRange("surfaceCaveOptimizationDepth", 16, 0, 256);
 
     static {
+        BUILDER.pop().push("compat");
+    }
+
+    public static final ModConfigSpec.BooleanValue ENABLE_ADDITIVE_MULTICRIT = BUILDER
+            .comment(
+                    "暴击是否按可叠加的加法公式结算：每次额外暴击都基于原始伤害叠加，并按 0.85 逐次递减暴击伤害倍率。",
+                    "Roll multiple critical strikes additively: each extra critical hit adds damage based on the original hit and decays its multiplier by 0.85."
+            )
+            .define("enableAdditiveMulticrit", true);
+
+    public static final ModConfigSpec.BooleanValue ECHOING_STRIKES_USE_ORIGINAL_DAMAGE = BUILDER
+            .comment(
+                    "回声打击是否使用本次伤害结算前的原始数值，而不是已经被其它修正改过的伤害。",
+                    "Let Echoing Strikes use the pre-modification damage value instead of an already modified one."
+            )
+            .define("echoingStrikesUseOriginalDamage", true);
+
+    public static final ModConfigSpec.BooleanValue LOG_MORE_MOD_TETRA_INDEPENDENT_DAMAGE_MULTIPLIERS = BUILDER
+            .comment(
+                    "是否把 More Mod Tetra 的独立乘区计算过程写入日志，便于排查伤害数值异常。",
+                    "Log More Mod Tetra independent damage multiplier calculations to help diagnose damage anomalies."
+            )
+            .define("logMoreModTetraIndependentDamageMultipliers", false);
+
+    public static final ModConfigSpec.BooleanValue ENABLE_SPONSOR_TITLES = BUILDER
+            .comment(
+                    "是否启用赞助者称号与奖励发放。关闭后不加载称号数据、不发放赞助奖励。",
+                    "Enable sponsor titles and reward delivery. When disabled, sponsor data is not loaded and no rewards are granted."
+            )
+            .define("enableSponsorTitles", true);
+
+    public static final ModConfigSpec.BooleanValue ENABLE_OPEN_ENDED_PIPE_LAVA_DRAIN_FIX = BUILDER
+            .comment(
+                    "使开放式管道安全抽取含岩浆的源方块，例如夸克的含岩浆栅格；关闭后采用机械动力原有的抽取行为。",
+                    "Safely drain lavalogged source blocks, such as Quark grates, with Create open-ended pipes. Disable to use Create's original draining behavior."
+            )
+            .define("enableOpenEndedPipeLavaDrainFix", true);
+
+    static {
         BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /**
+     * 资源包列举发生得比 common 配置加载还早（初始 vanilla 资源重载在 Minecraft 构造里就跑），
+     * 那时直接读 {@code BooleanValue#get()} 会抛 IllegalStateException。未加载时按默认值处理。
+     */
+    public static boolean isInvalidResourcePathFilterEnabled() {
+        return !SPEC.isLoaded() || ENABLE_INVALID_RESOURCE_PATH_FILTERS.get();
+    }
 
     public enum RecipeRemoveMissingIdMode {
         OFF,
