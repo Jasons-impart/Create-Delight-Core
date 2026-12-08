@@ -32,7 +32,8 @@ public abstract class ShakerQualityMixin {
             target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V", remap = true))
     private void createdelightcore$returnExternalContainer(ItemStack stack, LivingEntity entity,
                                                           CallbackInfoReturnable<Boolean> cir) {
-        if (entity == null || entity.level().isClientSide || !TavernQuality.isShakerBase(stack)) return;
+        if (entity == null || entity.level().isClientSide) return;
+        if (!TavernQuality.isShakerBase(stack) && !TavernQuality.isShakerMixer(stack)) return;
         if (stack.getItem() instanceof IHasContainer) return;
 
         // The shaker has accepted one serving, and the original stack has not been shrunk yet.

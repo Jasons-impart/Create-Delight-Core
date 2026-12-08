@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 @Pseudo
-@Mixin(value = BottleBlockItem.class, remap = false)
+@Mixin(value = BottleBlockItem.class, priority = 900, remap = false)
 public abstract class BottleQualityMixin {
     @ModifyReturnValue(method = "getMaxLevelDrink", at = @At("RETURN"))
     private static ItemStack createdelightcore$diamondCreativeBottle(ItemStack result) {
@@ -28,7 +28,9 @@ public abstract class BottleQualityMixin {
 
     @Inject(method = "isValidForShaker", at = @At("HEAD"), cancellable = true)
     private static void createdelightcore$requireIron(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (TavernQuality.isShakerBase(stack)) {
+        if (TavernQuality.isShakerMixer(stack)) {
+            cir.setReturnValue(true);
+        } else if (TavernQuality.isShakerBase(stack)) {
             cir.setReturnValue(QualityUtils.getQuality(stack).level() >= Quality.IRON.level());
         }
     }

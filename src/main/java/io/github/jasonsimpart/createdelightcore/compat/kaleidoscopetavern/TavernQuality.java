@@ -31,6 +31,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,6 +44,10 @@ public final class TavernQuality {
     public static final int NORMAL_BREW_LEVEL = 3;
     public static final TagKey<Item> EXTERNAL_FERMENTED_DRINKS = TagKey.create(Registries.ITEM,
             new ResourceLocation("createdelight", "tavern_fermented_drinks"));
+    private static final TagKey<Item> EXTERNAL_COCKTAILS = TagKey.create(Registries.ITEM,
+            new ResourceLocation("createdelight", "tavern_cocktails"));
+    private static final TagKey<Item> SHAKER_MIXERS = TagKey.create(Registries.ITEM,
+            new ResourceLocation("createdelight", "tavern_shaker_mixers"));
     private static final String TEXT = "tooltip.createdelightcore.tavern.";
     private static final ResourceLocation SLIGHTLY_TIPSY = ResourceLocation.parse("kaleidoscope_tavern:slightly_tipsy");
     private static final int MYSTERY_DRUNK_DURATION = 180 * 20;
@@ -50,8 +55,9 @@ public final class TavernQuality {
     private TavernQuality() {}
 
     public static boolean isQualityWine(ItemStack stack) {
-        return isFruitBrewWine(stack) || isTavernItem(stack) && stack.getItem() instanceof DrinkBlockItem
-                && !stack.is(ModItems.VINEGAR.get()) && !stack.is(ModItems.WATERMELON_JUICE.get());
+        return stack.getItem() instanceof DrinkBlockItem && (isFruitBrewWine(stack)
+                || stack.is(EXTERNAL_FERMENTED_DRINKS)
+                || isTavernItem(stack) && !stack.is(ModItems.VINEGAR.get()) && !stack.is(ModItems.WATERMELON_JUICE.get()));
     }
 
     public static boolean isFruitBrewWine(ItemStack stack) {
@@ -59,7 +65,11 @@ public final class TavernQuality {
     }
 
     public static boolean isShakerBase(ItemStack stack) {
-        return stack.is(TagMod.COCKTAIL_INGREDIENT) && !(stack.getItem() instanceof PotionItem);
+        return stack.is(TagMod.COCKTAIL_INGREDIENT) && !(stack.getItem() instanceof PotionItem) && !isShakerMixer(stack);
+    }
+
+    public static boolean isShakerMixer(ItemStack stack) {
+        return stack.is(SHAKER_MIXERS);
     }
 
     public static boolean isBarrelProduct(ItemStack stack) {
@@ -81,7 +91,8 @@ public final class TavernQuality {
     }
 
     public static boolean supportsQuality(ItemStack stack) {
-        return !stack.isEmpty() && (isBatchProduct(stack) || isTavernItem(stack) && stack.getItem() instanceof CocktailBlockItem);
+        return !stack.isEmpty() && (isBatchProduct(stack) || stack.getItem() instanceof CocktailBlockItem
+                && (isTavernItem(stack) || stack.is(EXTERNAL_COCKTAILS)));
     }
 
     private static boolean isTavernItem(ItemStack stack) {
@@ -152,6 +163,10 @@ public final class TavernQuality {
         return effects;
     }
 
+    public static List<Pair<MobEffectInstance, Float>> tooltipEffects(ItemStack stack) {
+        return supportsDrinkEffects(stack) ? effects(stack) : List.of();
+    }
+
     private static DrinkEffects prepareEffects(ItemStack stack) {
         var data = DrinkEffectDataReloadListener.INSTANCE.get(stack.getItem());
         boolean qualityDrink = supportsDrinkEffects(stack);
@@ -201,18 +216,40 @@ public final class TavernQuality {
     }
 
     public static void appendBottleTooltip(ItemStack stack, List<Component> tooltip) {
-        ChatFormatting color = ColorUtils.ITEM_COLOR_CACHE.apply(stack.getItem());
-        if (color != ChatFormatting.RESET) {
-            tooltip.add(Component.translatable("color.kaleidoscope_tavern.prefix").withStyle(ChatFormatting.GRAY)
-                    .append(Component.translatable("color.kaleidoscope_tavern." + color.getName()).withStyle(color)));
+        Item item = stack.getItem();
+        if (!appendWorldLiquorColor(item, tooltip)) {
+            ChatFormatting color = ColorUtils.ITEM_COLOR_CACHE.apply(item);
+            if (color != ChatFormatting.RESET) {
+                tooltip.add(Component.translatable("color.kaleidoscope_tavern.prefix").withStyle(ChatFormatting.GRAY)
+                        .append(Component.translatable("color.kaleidoscope_tavern." + color.getName()).withStyle(color)));
+            }
         }
-        appendCocktailTooltip(stack, tooltip);
+        tooltip.add(qualityLine(QualityUtils.getQuality(stack)).copy().withStyle(ChatFormatting.GRAY));
+    }
+
+    private static boolean appendWorldLiquorColor(Item item, List<Component> tooltip) {
+        if (!ModList.get().isLoaded("kaleidoscope_world_liquor")) return false;
+        try {
+            Class<?> colors = Class.forName("com.bmt.kaleidoscope_world_liquor.util.ColorUtils");
+            int color = (int) colors.getMethod("getCustomColor", Item.class).invoke(null, item);
+            if (color == -1) return false;
+            String name = (String) colors.getMethod("getCustomColorName", Item.class).invoke(null, item);
+            if (name == null) return false;
+            tooltip.add(Component.translatable("color.kaleidoscope_tavern.prefix").withStyle(ChatFormatting.GRAY)
+                    .append(Component.translatable("color.kaleidoscope_world_liquor." + name)
+                            .withStyle(style -> style.withColor(color))));
+            return true;
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return false;
+        }
     }
 
     public static void appendCocktailTooltip(ItemStack stack, List<Component> tooltip) {
         tooltip.add(qualityLine(QualityUtils.getQuality(stack)).copy().withStyle(ChatFormatting.GRAY));
         List<MobEffectInstance> certain = new ArrayList<>();
-        for (var entry : effects(stack)) if (entry.getSecond() >= 1) certain.add(entry.getFirst());
+        for (var entry : effects(stack)) {
+            if (entry.getSecond() >= 1) certain.add(entry.getFirst());
+        }
         if (!certain.isEmpty()) {
             tooltip.add(Component.empty());
             PotionUtils.addPotionTooltip(certain, tooltip, 1);

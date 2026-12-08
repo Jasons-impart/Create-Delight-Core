@@ -25,7 +25,7 @@ public abstract class ShakerRecipeQualityMixin {
         List<ItemStack> ingredients = new ArrayList<>();
         for (int slot = 0; slot < input.getContainerSize(); slot++) {
             var ingredient = input.getItem(slot);
-            if (!ingredient.isEmpty()) ingredients.add(ingredient.copy());
+            if (!ingredient.isEmpty() && !TavernQuality.isShakerMixer(ingredient)) ingredients.add(ingredient.copy());
         }
         return TavernQuality.qualify(result, QualityFoodFluidsCreateRules.rollBasinQuality(ingredients, List.of()));
     }
