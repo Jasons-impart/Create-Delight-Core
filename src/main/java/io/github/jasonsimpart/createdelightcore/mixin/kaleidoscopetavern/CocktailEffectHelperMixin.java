@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class CocktailEffectHelperMixin {
     @WrapOperation(method = "collectFromStorage", at = @At(value = "INVOKE",
             target = "Lcom/github/ysbbbbbb/kaleidoscopetavern/item/BottleBlockItem;getBrewLevel(Lnet/minecraft/world/item/ItemStack;)I"))
-    private static int createdelightcore$fruitBrewEffectLevel(ItemStack stack, Operation<Integer> original) {
+    private static int createdelightcore$qualityWineEffectLevel(ItemStack stack, Operation<Integer> original) {
         // Create filling and old bottles may lack BrewLevel. Use the same effect tier as direct drinking.
-        return TavernQuality.isFruitBrewWine(stack) ? TavernQuality.NORMAL_BREW_LEVEL : original.call(stack);
+        return TavernQuality.isQualityWine(stack) ? TavernQuality.NORMAL_BREW_LEVEL : original.call(stack);
     }
 }

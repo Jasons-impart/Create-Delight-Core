@@ -37,7 +37,7 @@ public abstract class ShakerFallbackQualityMixin {
         List<ItemStack> ingredients = new ArrayList<>();
         for (int slot = 0; slot < storage.getSlots(); slot++) {
             var stack = storage.getStackInSlot(slot);
-            if (!stack.isEmpty()) ingredients.add(stack.copy());
+            if (!stack.isEmpty() && !TavernQuality.isShakerMixer(stack)) ingredients.add(stack.copy());
         }
         return TavernQuality.qualify(result, QualityFoodFluidsCreateRules.rollBasinQuality(ingredients, List.of()));
     }
