@@ -1,8 +1,9 @@
 package io.github.jasonsimpart.content.configuration;
 
 import com.simibubi.create.AllKeys;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.jasonsimpart.compat.sophisticatedbackpacks.SophisticatedBackpacksCompat;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.minecraft.ChatFormatting;
@@ -113,8 +114,8 @@ public class ConfigurationModuleItem extends Item {
                 IItemHandler playerInventory = new InvWrapper(player.getInventory());
                 autoRefill = findAutoRefillPlan(context.getLevel(), playerInventory, moduleStack,
                         chargeCost, currentCharge);
-                if (autoRefill == null && ModList.get().isLoaded("sophisticatedbackpacks")
-                        && ModList.get().isLoaded("sophisticatedcore")) {
+                if (autoRefill == null && OptionalMods.isLoaded(ModIds.SOPHISTICATED_BACKPACKS)
+                        && OptionalMods.isLoaded(ModIds.SOPHISTICATED_CORE)) {
                     backpackRefill = SophisticatedBackpacksCompat.reserveRefillForUse(player, moduleStack,
                             context.getHand(), chargeCost, playerInventory).orElse(null);
                 }

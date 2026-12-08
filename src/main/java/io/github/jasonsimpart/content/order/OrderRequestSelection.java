@@ -3,7 +3,6 @@ package io.github.jasonsimpart.content.order;
 import com.simibubi.create.content.logistics.BigItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import de.cadentem.quality_food.core.codecs.Quality;
 
 public record OrderRequestSelection(String entryId, ItemStack stack, int count, int quality) {
     public OrderRequestSelection {

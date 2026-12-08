@@ -7,6 +7,8 @@ import io.github.jasonsimpart.content.order.data.OrderDataManager;
 import io.github.jasonsimpart.content.order.data.OrderSupplyData;
 import io.github.jasonsimpart.content.util.MoneyUtil;
 import io.github.jasonsimpart.registry.ModBlockEntities;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -128,6 +130,10 @@ public class SupplyCommissionBlockEntity extends SmartBlockEntity {
         if (!player.isCreative() && countVouchers() < entry.tickets()) {
             return SubmissionResult.VOUCHERS_MISSING;
         }
+        // 委托要付钱，货币由 lightmanscurrency 提供；缺失时不加载它的类，直接判定货币不足。
+        if (!OptionalMods.isLoaded(ModIds.LIGHTMANS_CURRENCY)) {
+            return SubmissionResult.MONEY_MISSING;
+        }
 
         var money = MoneyUtil.baseCoinNumberToCoinValue(entry.money());
         if (!player.isCreative() && !MoneyUtil.playerCanAfford(player, money)) {
@@ -165,7 +171,7 @@ public class SupplyCommissionBlockEntity extends SmartBlockEntity {
             boolean grace = now - record.createdTime() <= GRACE_TICKS;
             int refundMoney = grace ? record.money() : record.money() / 2;
             int refundTickets = grace ? record.tickets() : 0;
-            if (refundMoney > 0) {
+            if (refundMoney > 0 && OptionalMods.isLoaded(ModIds.LIGHTMANS_CURRENCY)) {
                 MoneyUtil.insertPlayerMoney(player, MoneyUtil.baseCoinNumberToCoinValue(refundMoney));
             }
             if (refundTickets > 0) {

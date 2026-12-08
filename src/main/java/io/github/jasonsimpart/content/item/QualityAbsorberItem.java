@@ -13,7 +13,6 @@ import net.neoforged.fml.ModList;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import de.cadentem.quality_food.core.codecs.Quality;
 
 public class QualityAbsorberItem extends Item {
     private static final String QUALITY_FOOD_MODID = "quality_food";

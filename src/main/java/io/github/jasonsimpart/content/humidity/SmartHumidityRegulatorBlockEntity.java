@@ -1,5 +1,7 @@
 package io.github.jasonsimpart.content.humidity;
 
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
@@ -26,7 +28,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
@@ -111,7 +112,7 @@ public class SmartHumidityRegulatorBlockEntity extends KineticBlockEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level instanceof ServerLevel server) || !ModList.get().isLoaded("eclipticseasons")) return;
+        if (!(level instanceof ServerLevel server) || !OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS)) return;
         operatingMode = Math.abs(getSpeed()) >= 16 && !isOverStressed() && hasWater() ? 2 : 0;
         if (operatingMode != 0) tank.drain(WATER_PER_TICK, IFluidHandler.FluidAction.EXECUTE);
         SmartHumidityRegulatorSeasonCompat.update(server, this, operatingMode != 0);
@@ -131,7 +132,7 @@ public class SmartHumidityRegulatorBlockEntity extends KineticBlockEntity {
     public int getOperatingMode() { return operatingMode; }
 
     private void stopRegulating() {
-        if (level instanceof ServerLevel server && ModList.get().isLoaded("eclipticseasons"))
+        if (level instanceof ServerLevel server && OptionalMods.isLoaded(ModIds.ECLIPTIC_SEASONS))
             SmartHumidityRegulatorSeasonCompat.remove(server, this);
         operatingMode = 0;
     }

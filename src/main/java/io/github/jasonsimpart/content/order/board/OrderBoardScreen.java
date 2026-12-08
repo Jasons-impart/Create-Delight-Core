@@ -94,7 +94,7 @@ public class OrderBoardScreen extends AbstractContainerScreen<OrderBoardMenu> {
 
     private Component rerollLabel() {
         return Component.translatable("createdelightcore.order_board.reroll",
-                MoneyUtil.baseCoinNumberToCoinValue(menu.getRerollCost()).getText());
+                MoneyUtil.coinText(menu.getRerollCost()));
     }
 
     private void updateButtons() {

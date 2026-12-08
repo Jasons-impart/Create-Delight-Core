@@ -187,7 +187,7 @@ public class SupplyCommissionScreen extends AbstractContainerScreen<SupplyCommis
         graphics.drawString(font, Component.translatable("createdelightcore.supply_commission.preview_batch_simple",
                 menu.previewCount()), 58, 56, 0x404040, false);
         graphics.drawString(font, Component.translatable("createdelightcore.supply_commission.preview_cost",
-                menu.previewTickets(), MoneyUtil.baseCoinNumberToCoinValue(menu.previewMoney()).getText()),
+                menu.previewTickets(), MoneyUtil.coinText(menu.previewMoney())),
                 58, 70, 0x6A4A18, false);
         graphics.drawString(font, Component.translatable("createdelightcore.supply_commission.preview_time",
                 formatTime(menu.previewDurationTicks())), 58, 84, 0x404040, false);

@@ -2,7 +2,6 @@ package io.github.jasonsimpart.content.order;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import de.cadentem.quality_food.core.codecs.Quality;
 
 public record OrderRequestRatioSelection(String entryId, ItemStack stack, int weight, int quality) {
     public OrderRequestRatioSelection {
