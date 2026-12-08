@@ -50,8 +50,15 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
             return decide(mixinClassName, "northeast_china_delight")
                     && decide(mixinClassName, "quality_food_fluids");
         }
+        if (mixinClassName.contains(".mixin.kaleidoscopeworldliquor.")) {
+            return decide(mixinClassName, "kaleidoscope_world_liquor");
+        }
         if (mixinClassName.contains(".mixin.kaleidoscopetavern.")) {
             if (!decide(mixinClassName, "kaleidoscope_tavern")) return false;
+            if (mixinClassName.endsWith(".UpsideDownEffectMixin") || mixinClassName.endsWith(".ZenithEffectMixin")
+                    || mixinClassName.endsWith(".ShriekAttackEffectMixin")) {
+                return true;
+            }
             if (mixinClassName.endsWith("BarrelFluidJeiMixin")) return decide(mixinClassName, "jei");
             if (mixinClassName.endsWith("BarrelPourInteractionMixin") || mixinClassName.endsWith("BarrelPourTransferMixin")) {
                 return decide(mixinClassName, "create");
