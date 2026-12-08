@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = CrucibleBlockEntity.class, remap = false)
-public abstract class CrucibleGaugeCacheMixin implements CrucibleGaugeCacheAccess {
+public class CrucibleGaugeCacheMixin implements CrucibleGaugeCacheAccess {
     @Unique
     private boolean createdelightcore$gaugeCacheValid;
 
@@ -42,7 +42,7 @@ public abstract class CrucibleGaugeCacheMixin implements CrucibleGaugeCacheAcces
     private void createdelightcore$invalidateOnStructureUpdate(CallbackInfo ci) {
         createdelightcore$invalidateGaugeAttachmentCache();
         CrucibleBlockEntity controller = ((CrucibleBlockEntity) (Object) this).getControllerBE();
-        if (controller != null && controller != (Object) this) {
+        if (controller != null) {
             ((CrucibleGaugeCacheAccess) controller).createdelightcore$invalidateGaugeAttachmentCache();
         }
     }
@@ -54,7 +54,7 @@ public abstract class CrucibleGaugeCacheMixin implements CrucibleGaugeCacheAcces
         }
         createdelightcore$invalidateGaugeAttachmentCache();
         CrucibleBlockEntity controller = ((CrucibleBlockEntity) (Object) this).getControllerBE();
-        if (controller != null && controller != (Object) this) {
+        if (controller != null) {
             ((CrucibleGaugeCacheAccess) controller).createdelightcore$invalidateGaugeAttachmentCache();
         }
     }
