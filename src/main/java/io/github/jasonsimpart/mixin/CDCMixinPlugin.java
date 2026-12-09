@@ -13,6 +13,7 @@ import java.util.function.Predicate;
 public class CDCMixinPlugin implements IMixinConfigPlugin {
     private static final String MIXIN_ROOT = "io.github.jasonsimpart.mixin.";
     private static final String ECLIPTICSEASONS_PACKAGE = MIXIN_ROOT + "eclipticseasons.";
+    private static final String ICE_AND_FIRE_PACKAGE = MIXIN_ROOT + "iceandfire.";
     private static final String CREATE_METALLURGY_PACKAGE = MIXIN_ROOT + "createmetallurgy.";
     private static final String CREATE_PACKAGE = MIXIN_ROOT + "create.";
     private static final String XAERO_PACKAGE = MIXIN_ROOT + "xaero.";
@@ -30,7 +31,9 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(MIXIN_ROOT + "cmr.", ModIds.CMR),
             Rule.forPackage(ECLIPTICSEASONS_PACKAGE + "Quality", ModIds.ECLIPTIC_SEASONS, ModIds.QUALITY_FOOD),
             Rule.forPackage(ECLIPTICSEASONS_PACKAGE, ModIds.ECLIPTIC_SEASONS),
-            Rule.forPackage(MIXIN_ROOT + "iceandfire.", ModIds.ICE_AND_FIRE, ModIds.CURIOS),
+            Rule.forClass(ICE_AND_FIRE_PACKAGE + "GorgonEntityMixin", ModIds.ICE_AND_FIRE, ModIds.CURIOS),
+            Rule.forClass(ICE_AND_FIRE_PACKAGE + "SirenEntityMixin", ModIds.ICE_AND_FIRE, ModIds.CURIOS),
+            Rule.forPackage(ICE_AND_FIRE_PACKAGE, ModIds.ICE_AND_FIRE),
             Rule.forClass(CREATE_METALLURGY_PACKAGE + "CreateMetallurgyJEIMixin", ModIds.CREATE_METALLURGY, ModIds.JEI),
             Rule.forPackage(CREATE_METALLURGY_PACKAGE, ModIds.CREATE_METALLURGY),
             Rule.custom(CREATE_PACKAGE,

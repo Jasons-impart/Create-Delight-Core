@@ -48,6 +48,7 @@ public final class IceAndFireDimensionSpawnGuard {
             return;
         }
 
+        event.setCanceled(true);
         event.setSpawnCancelled(true);
     }
 
