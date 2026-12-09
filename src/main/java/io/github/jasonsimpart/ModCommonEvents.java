@@ -1,11 +1,12 @@
 package io.github.jasonsimpart;
 
 import io.github.jasonsimpart.compat.alexscaves.AlexCavesDimensionSpawnGuardEvents;
-import io.github.jasonsimpart.content.event.DropReportEvents;
-import io.github.jasonsimpart.compat.tetra.TetraCombatCompat;
 import io.github.jasonsimpart.compat.iceandfire.DragonBloodCollectionCompat;
+import io.github.jasonsimpart.compat.iceandfire.IceAndFireDimensionSpawnGuard;
 import io.github.jasonsimpart.compat.tacz.TaczEnergyReloadCompat;
+import io.github.jasonsimpart.compat.tetra.TetraCombatCompat;
 import io.github.jasonsimpart.content.disabled.DisabledContentEvents;
+import io.github.jasonsimpart.content.event.DropReportEvents;
 import io.github.jasonsimpart.util.ModIds;
 import io.github.jasonsimpart.util.OptionalMods;
 import net.minecraft.core.Holder;
@@ -77,6 +78,7 @@ public final class ModCommonEvents {
             TetraCombatCompat.register();
         }
         if (OptionalMods.isLoaded(ModIds.ICE_AND_FIRE)) {
+            NeoForge.EVENT_BUS.addListener(IceAndFireDimensionSpawnGuard::onFinalizeSpawn);
             DragonBloodCollectionCompat.register();
         }
         if (OptionalMods.allLoaded(ModIds.TACZ, ModIds.AE2)) {

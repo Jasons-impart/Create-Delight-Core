@@ -26,6 +26,7 @@
     "iceandfire.GorgonEntityMixin",
     "iceandfire.HydraCavePieceMixin",
     "iceandfire.PixieVillagePieceMixin",
+    "iceandfire.SeaSerpentSpawnFeatureMixin",
     "iceandfire.SirenEntityMixin",
     "iceandfire.SirenIslandPieceMixin",
     "createmetallurgy.BeltGrinderBlockEntityMixin",

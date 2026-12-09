@@ -140,6 +140,17 @@ public final class Config {
             .define("enableAlexsCavesDimensionMonsterSpawnGuard", true);
 
     static {
+        BUILDER.pop().push("iceandfire");
+    }
+
+    public static final ModConfigSpec.BooleanValue ENABLE_ICEANDFIRE_DIMENSION_SPAWN_GUARD = BUILDER
+            .comment(
+                    "是否限制 Ice and Fire 悚怖只在 northstar:mars 自然/结构/刷怪笼生成，塞壬和海蛇只在 createdelightcore:enceladus_dimension 生成。刷怪蛋、指令、召唤和 Gateway 不拦截。",
+                    "Restrict Ice and Fire dread natural/structure/spawner spawns to northstar:mars, and siren/sea serpent spawns to createdelightcore:enceladus_dimension. Spawn eggs, commands, summons, and Gateways are not blocked."
+            )
+            .define("enableIceAndFireDimensionSpawnGuard", true);
+
+    static {
         BUILDER.pop().push("particles");
     }
 

@@ -11,6 +11,9 @@ public final class IceAndFireWorldgenEntityGuard {
     }
 
     public static boolean addFreshEntityIfSafe(ServerLevelAccessor level, Entity entity) {
+        if (!IceAndFireDimensionSpawnGuard.canPlaceWorldgenEntity(level, entity)) {
+            return false;
+        }
         if (!canPlaceWorldgenEntity(level, entity.blockPosition())) {
             return false;
         }
