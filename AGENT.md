@@ -38,3 +38,14 @@ rtk proxy env JAVA_HOME=/home/halo/.sdkman/candidates/java/21.0.2-graalce bash .
 ```
 
 Run the same command with `build` instead of `compileJava` when resources or metadata change.
+
+### Proxy and offline builds
+
+Java and Gradle do not automatically read `HTTP_PROXY` / `HTTPS_PROXY` environment variables. In proxy-gated environments (including Windows with `.\gradlew.bat` when `~/.gradle/gradle.properties` has no proxy settings), running Gradle without explicit JVM proxy properties may hang during `Calculating task graph` while resolving Maven or CurseMaven dependencies.
+
+- When dependencies are already cached locally, prefer `--offline` (e.g. `.\gradlew.bat compileJava --no-daemon --offline`).
+- When resolving new or uncached dependencies behind a local HTTP/HTTPS proxy, pass explicit JVM proxy flags:
+  ```powershell
+  .\gradlew.bat build --no-daemon -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=<port> -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=<port>
+  ```
+- For persistent local configuration, set `systemProp.http.proxyHost` / `systemProp.http.proxyPort` / `systemProp.https.proxyHost` / `systemProp.https.proxyPort` in your user-level `~/.gradle/gradle.properties` instead of committing proxy settings to the repository's `gradle.properties`.
