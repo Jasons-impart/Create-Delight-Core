@@ -139,6 +139,13 @@ public final class Config {
             )
             .define("enableAlexsCavesDimensionMonsterSpawnGuard", true);
 
+    public static final ModConfigSpec.BooleanValue FILTER_DISABLED_ALEXSCAVES_OVERWORLD_BIOMES = BUILDER
+            .comment(
+                    "是否在服务端启动时从主世界 BiomeSource.possibleBiomes 扩展列表中过滤掉已在 config/alexscavesup_biome_generation/*.json 中 disabled_completely=true 的 Alex's Caves 生物群系。可避免主世界 /locate 与结构判定误把已禁用的洞穴群系当成主世界可生成群系而全图卡死扫描，不影响外星与独立洞穴维度。",
+                    "Filter Alex's Caves biomes marked disabled_completely=true in config/alexscavesup_biome_generation/*.json out of Overworld BiomeSource.possibleBiomes expansion on server start. Prevents Overworld /locate and structure checks from stalling on disabled cave biomes without affecting planets or standalone cave dimensions."
+            )
+            .define("filterDisabledAlexsCavesOverworldBiomes", true);
+
     static {
         BUILDER.pop().push("iceandfire");
     }

@@ -8,6 +8,7 @@
     "createconnected.FreezingCatalystConditionMixin",
     "alexscaves.AcidFluidTypeMixin",
     "alexscaves.ChunkStatusTasksMixin",
+    "alexscaves.CommonEventsMixin",
     "alexscaves.MultiNoiseBiomeSourceMixin",
     "alexscaves.SackOfSatingMixin",
     "bakeries.BakeriesEventsMixin",
