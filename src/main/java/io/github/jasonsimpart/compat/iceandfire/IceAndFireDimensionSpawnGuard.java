@@ -3,6 +3,8 @@ package io.github.jasonsimpart.compat.iceandfire;
 import com.iafenvoy.iceandfire.registry.IafEntities;
 import io.github.jasonsimpart.Config;
 import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 import java.util.EnumSet;
@@ -54,7 +55,7 @@ public final class IceAndFireDimensionSpawnGuard {
     private static boolean isAllowedInDimension(Entity entity, ResourceKey<Level> dimension) {
         EntityType<?> type = entity.getType();
         if (isDread(type)) {
-            return !ModList.get().isLoaded("northstar") || dimension.equals(MARS);
+            return !OptionalMods.isLoaded(ModIds.NORTHSTAR) || dimension.equals(MARS);
         }
         if (isSirenOrSeaSerpent(type)) {
             return dimension.equals(ENCELADUS);
@@ -63,6 +64,7 @@ public final class IceAndFireDimensionSpawnGuard {
     }
 
     private static boolean isDread(EntityType<?> type) {
+        // DreadQueenEntity exists in Ice and Fire CE but is not registered on IafEntities.
         return type == IafEntities.DREAD_BEAST.get()
                 || type == IafEntities.DREAD_GHOUL.get()
                 || type == IafEntities.DREAD_HORSE.get()
