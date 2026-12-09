@@ -8,6 +8,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+/**
+ * Worldgen {@code addFreshEntity} bypasses {@code FinalizeSpawnEvent}.
+ * Pack datapack retargets {@code #iceandfire:entity_gen/sea_serpent}; this mixin keeps the dimension veto.
+ */
 @Mixin(value = SeaSerpentSpawnFeature.class, remap = false)
 public abstract class SeaSerpentSpawnFeatureMixin {
     @Redirect(

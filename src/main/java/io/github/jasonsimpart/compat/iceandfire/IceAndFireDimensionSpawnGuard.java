@@ -18,6 +18,10 @@ import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import java.util.EnumSet;
 import java.util.Set;
 
+/**
+ * Dimension and spawn-type veto for Ice and Fire dread, siren, and sea serpent.
+ * Pack datapack retargets IAF biome tags for worldgen placement.
+ */
 public final class IceAndFireDimensionSpawnGuard {
     private static final ResourceKey<Level> MARS = ResourceKey.create(
             Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("northstar", "mars"));

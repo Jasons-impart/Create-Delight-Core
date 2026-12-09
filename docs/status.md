@@ -45,7 +45,7 @@
 | JEI 中间件隐藏 / 配方展示 | `CDJEI` | 隐藏配方中间件，注册 fan freezing、燃料分类、Create category | 已迁移 | 当前 JEI 插件已覆盖主要项 |
 | Jade 插件 | `CDJade`, `CDPlugin`, `CoolerProvider` | 注册 Snowman Cooler provider | 已迁移 | 当前 provider 更完整，含流体槽 |
 | AE2 budding quartz 保护/注液 | 旧 Core 无直接等价 | 旧 Core 不做这项 | 已由新实现替代 | 当前是新 Core/pack 迁移项，不属于旧 Core 总账 |
-| Ice and Fire 维度刷怪限制 | 旧 pack `prevent_summon.js` | 悚怖自然生成限火星，塞壬/海蛇限旧深海裂隙维度 | 已迁移 | 悚怖限 `northstar:mars`，塞壬/海蛇限 `createdelightcore:enceladus_dimension`；刷怪蛋、指令、召唤和 Gateway 放行；IAF 结构 `addFreshEntity` 走同一白名单 |
+| Ice and Fire 维度刷怪限制 | 旧 pack `prevent_summon.js` | 悚怖自然生成限火星，塞壬/海蛇限旧深海裂隙维度 | 已迁移 | Core 只做维度与 spawn type 否决：悚怖限 `northstar:mars`，塞壬/海蛇限 `createdelightcore:enceladus_dimension`；刷怪蛋、指令、召唤和 Gateway 放行；IAF 结构/`SeaSerpentSpawnFeature` 的 `addFreshEntity` 走同一白名单。群系投放（海蛇/塞壬岛/陵墓 biome tag）属 pack 侧 datapack，不进 Core |
 | Lightman's Currency 币种链 | `MoneyUtil`, 旧 pack config | `moneyChain=main` 指向 CDC 钱币 | pack 侧 | `MasterCoinList.json` 属整合包配置，不进 Core；Core 只提供币物品和扣款兼容 |
 | ExtendedAE 动态无限源流体元件 | 当前 pack `startup_scripts/mods/ae2/eae/inf_cells.js` | 按存在的无限源流体动态注册 `createdelightcore:<fluid_id>_cell`，类型为 `extendedae:custom_infinity_cell` | pack 侧 / 待确认 | 当前仍留 KJS；不是旧 Core 项，也不是普通静态注册，迁入 CDC 需确认 ExtendedAE API |
 | 旧 MBD2 机器链 | PTTOD `ldlib/assets/mbd2`、`server_scripts/mbd2/*` / `mbd2_recipes/*` | MBD2 机器、UI、配方 schema 和运行时事件，包括 `mechanical_craft_encoder` | 迁移中 | 活动包已有 MBD2 21.0.6 / LDLib2 2.2.27；注册归 Core，整合配方归 pack。六种多方块及部件共 24 注册、8 配方类型已迁入；机械合成编码器等单方块机器仍在队列，不能标记整条机器链完成 |
