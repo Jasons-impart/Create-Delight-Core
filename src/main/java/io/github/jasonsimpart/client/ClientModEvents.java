@@ -44,8 +44,11 @@ public final class ClientModEvents {
         NeoForge.EVENT_BUS.addListener(PackInputHints::tick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) ->
                 io.github.jasonsimpart.network.SyncFoodValuesPayload.clearClientValues());
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
-                io.github.jasonsimpart.network.SyncFoodValuesPayload.clearClientValues());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> {
+            io.github.jasonsimpart.network.SyncFoodValuesPayload.clearClientValues();
+            io.github.jasonsimpart.network.ClientFuelCache.BURNER_MAP.clear();
+            io.github.jasonsimpart.network.ClientFuelCache.COOLER_MAP.clear();
+        });
     }
 
     private static void clientSetup(FMLClientSetupEvent event) {

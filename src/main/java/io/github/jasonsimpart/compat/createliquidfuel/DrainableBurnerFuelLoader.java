@@ -26,6 +26,10 @@ public final class DrainableBurnerFuelLoader {
     }
 
     public static void load() {
+        BurnerStomachHandler.LIQUID_BURNER_FUEL_MAP.entrySet().removeIf(
+                entry -> entry.getValue() != null && IDENTIFIER.equals(entry.getValue().getFirst())
+        );
+
         BuiltInRegistries.ITEM.forEach(item -> {
             ItemStack stack = item.getDefaultInstance();
             int burnTime = stack.getBurnTime(null);
