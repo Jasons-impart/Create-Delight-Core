@@ -1,7 +1,8 @@
 package io.github.jasonsimpart.network;
 
 import com.mojang.datafixers.util.Pair;
-import com.forsteri.createliquidfuel.core.BurnerStomachHandler;
+import com.forsteri.createliquidfuel.core.LiquidFuel;
+import com.forsteri.createliquidfuel.core.LiquidFuels;
 import io.github.jasonsimpart.CreateDelightCore;
 import io.github.jasonsimpart.compat.cmr.CoolerStomachHandler;
 import io.github.jasonsimpart.compat.createliquidfuel.DrainableBurnerFuelLoader;
@@ -12,7 +13,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
@@ -65,11 +68,17 @@ public record SyncFuelMapsPayload(
 
     private static Map<ResourceLocation, FuelData> snapshotBurnerData() {
         Map<ResourceLocation, FuelData> data = new HashMap<>();
-        BurnerStomachHandler.LIQUID_BURNER_FUEL_MAP.forEach((fluid, pair) -> {
+        BuiltInRegistries.FLUID.forEach(fluid -> {
+            if (fluid == Fluids.EMPTY || (fluid instanceof FlowingFluid && !fluid.isSource(fluid.defaultFluidState()))) {
+                return;
+            }
+            LiquidFuel fuel = LiquidFuels.get(fluid);
+            if (fuel == null) {
+                return;
+            }
             ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fluid);
-            if (fluidId != null && pair != null && pair.getSecond() != null) {
-                var fuel = pair.getSecond();
-                data.put(fluidId, new FuelData(fuel.getFirst(), fuel.getSecond(), fuel.getThird()));
+            if (fluidId != null) {
+                data.put(fluidId, new FuelData(fuel.burnTime(), fuel.superHeat(), fuel.amountConsumedPerTick()));
             }
         });
         return data;
