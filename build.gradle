@@ -217,6 +217,8 @@ dependencies {
     compileOnly fg.deobf("curse.maven:apothic-attributes-898963:5634071")
     compileOnly fg.deobf("curse.maven:placebo-283644:6274231")
     compileOnly fg.deobf("curse.maven:apotheosis-313970:6461960")
+    testRuntimeOnly fg.deobf("curse.maven:placebo-283644:6274231")
+    testRuntimeOnly fg.deobf("curse.maven:apotheosis-313970:6461960")
     // Optional Sophisticated Backpacks refill-upgrade compatibility.
     compileOnly fg.deobf("curse.maven:sophisticated-backpacks-422301:8503063")
     compileOnly fg.deobf("curse.maven:sophisticated-core-618298:8503031")
@@ -225,6 +227,7 @@ dependencies {
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     compileOnly fg.deobf("curse.maven:advanced-loot-info-1205426:8168726")
+    testRuntimeOnly fg.deobf("curse.maven:advanced-loot-info-1205426:8168726")
     // at runtime, use the full JEI jar for Forge
     runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     //jade
@@ -516,6 +519,16 @@ tasks.register('extendedAeStartupTest', JavaExec) {
     mainClass = 'io.github.jasonsimpart.createdelightcore.util.ExtendedAePackageInitializationTest'
 }
 
+tasks.register('villagerTradeRegressionTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests villager offers, trade titles, and ALI trade fallback.'
+    dependsOn tasks.named('testClasses')
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    workingDir = layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.jasonsimpart.createdelightcore.util.VillagerTradeRegressionTest'
+}
+
 // Mixin annotation-processor output can disappear while compileJava remains up-to-date.
 // Check the final production archive rather than accepting a successful Java compilation.
 tasks.register('verifyMixinRefmap') {
@@ -548,5 +561,5 @@ tasks.register('verifyMixinRefmap') {
 }
 
 tasks.named('check').configure {
-    dependsOn tasks.named('extendedAeStartupTest'), tasks.named('verifyMixinRefmap')
+    dependsOn tasks.named('extendedAeStartupTest'), tasks.named('villagerTradeRegressionTest'), tasks.named('verifyMixinRefmap')
 }
