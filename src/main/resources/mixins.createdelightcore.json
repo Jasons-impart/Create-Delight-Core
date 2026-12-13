@@ -196,7 +196,10 @@
   "client": [
     "lightmanscurrency.MerchantScreenMixin",
     "ali.AliGenericUtilsMixin",
+    "ali.AliJeiBaseLootMixin",
     "ali.AliJeiCompatibilityMixin",
+    "ali.AliJeiRecipeGuiLogicMixin",
+    "ali.AliJeiScrollWidgetMixin",
     "creategearsandtavern.CgtJeiPluginMixin",
     "creategearsandtavern.CgtJeiDrinkRecipesMixin",
     "creategearsandtavern.CgtJeiFluidSubtypeMixin",
