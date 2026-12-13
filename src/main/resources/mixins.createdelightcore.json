@@ -57,7 +57,6 @@
     "eclipticseason.SmartHumidityReadingMixin",
     "alexsmobs.WarpedToadPredationDamageMixin",
     "AbstractVillagerMixin",
-    "VillagerMixin",
     "ae2.AEBaseMenuAccessor",
     "ae2.CraftingTermMenuMixin",
     "ae2.CraftingTermSlotMixin",
