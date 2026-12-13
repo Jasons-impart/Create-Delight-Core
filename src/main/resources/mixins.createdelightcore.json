@@ -109,7 +109,6 @@
     "createdieselgenerators.BulkFermenterBlockEntityMixin",
     "createbicbit.MechanicalFryerEntityMixin",
     "CU.VoidBatteryMixin",
-    "displaydelight.InterationManagerMixin",
     "eclipticseason.CropGrowthHandlerMixin",
     "eclipticseason.GrowthDetectorItemMixin",
     "farmersdelight.BuddingTomatoBlockMixin",
