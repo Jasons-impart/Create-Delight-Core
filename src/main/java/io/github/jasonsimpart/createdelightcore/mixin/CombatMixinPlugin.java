@@ -39,7 +39,7 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith(".AbstractVillagerMixin")) {
+        if (mixinClassName.endsWith(".AbstractVillagerMixin") || mixinClassName.contains(".mixin.lightmanscurrency.")) {
             return decide(mixinClassName, "lightmanscurrency");
         }
         if (mixinClassName.contains(".mixin.creategearsandtavern.")) {

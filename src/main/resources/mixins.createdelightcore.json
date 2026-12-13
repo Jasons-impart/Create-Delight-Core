@@ -57,6 +57,9 @@
     "eclipticseason.SmartHumidityReadingMixin",
     "alexsmobs.WarpedToadPredationDamageMixin",
     "AbstractVillagerMixin",
+    "lightmanscurrency.MerchantMenuMixin",
+    "lightmanscurrency.MerchantOfferMixin",
+    "lightmanscurrency.MerchantOffersMixin",
     "ae2.AEBaseMenuAccessor",
     "ae2.CraftingTermMenuMixin",
     "ae2.CraftingTermSlotMixin",
@@ -190,6 +193,7 @@
     "fluidlogistics.CopperBasinQualityMixin"
   ],
   "client": [
+    "lightmanscurrency.MerchantScreenMixin",
     "creategearsandtavern.CgtJeiPluginMixin",
     "creategearsandtavern.CgtJeiDrinkRecipesMixin",
     "creategearsandtavern.CgtJeiFluidSubtypeMixin",
