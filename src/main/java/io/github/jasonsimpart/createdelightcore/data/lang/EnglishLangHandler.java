@@ -242,6 +242,8 @@ public class EnglishLangHandler {
         provider.add(CDCreativeTabs.FLUID.get(), "Create Delight | Fluid");
         provider.add(CDCreativeTabs.FOOD.get(), "Create Delight | Food");
         provider.add("key.categories.createdelightcore", "Create Delight");
+        provider.add("createdelightcore.trade.price_min", "Min");
+        provider.add("createdelightcore.trade.price_max", "Max");
         // Registrate already supplies the module and supply table names.
         replace(provider, CDItems.SPONSOR_MEDAL.get().getDescriptionId(), "§dJSI Sponsor Medal");
         provider.add("item.createdelightcore.sponsor_medal.desc", "Thank you for supporting the JSI Team");

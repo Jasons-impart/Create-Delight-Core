@@ -251,6 +251,8 @@ public class ChineseLangHandler {
         provider.add(CDCreativeTabs.FLUID.get(), "齿轮盛宴 | 流体");
         provider.add(CDCreativeTabs.FOOD.get(), "齿轮盛宴 | 食物");
         provider.add("key.categories.createdelightcore", "齿轮盛宴");
+        provider.add("createdelightcore.trade.price_min", "最低");
+        provider.add("createdelightcore.trade.price_max", "最高");
         provider.addItem(CDItems.KINETIC_CONFIGURATION_MODULE, "传动构形模块");
         provider.addItem(CDItems.STRUCTURAL_CONFIGURATION_MODULE, "结构构形模块");
         provider.addItem(CDItems.FLUID_CONFIGURATION_MODULE, "流体构形模块");
