@@ -236,6 +236,8 @@
   "createdelightcore.tooltip.coolerState": "Cooler State:",
   "createdelightcore.tooltip.leftTime": "Remaining Time:",
   "createdelightcore.tooltip.seconds": "s",
+  "createdelightcore.trade.price_max": "Max",
+  "createdelightcore.trade.price_min": "Min",
   "death.attack.createdelightcore.ice_cream": "%1$s was frozen into a popsicle because of eating too much ice cream",
   "death.attack.createdelightcore.ice_cream.player": "%1$s was frozen into a popsicle because of eating too much ice cream",
   "death.attack.createdelightcore.molten_metal": "%1$s became a part of the molten metal",

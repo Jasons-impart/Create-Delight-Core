@@ -236,6 +236,8 @@
   "createdelightcore.tooltip.coolerState": "冷却状态：",
   "createdelightcore.tooltip.leftTime": "剩余时间：",
   "createdelightcore.tooltip.seconds": "秒",
+  "createdelightcore.trade.price_max": "最高",
+  "createdelightcore.trade.price_min": "最低",
   "death.attack.createdelightcore.ice_cream": "%1$s因为吃掉过多的冰淇淋而冻成了冰棍",
   "death.attack.createdelightcore.ice_cream.player": "%1$s因为吃掉过多的冰淇淋而冻成了冰棍",
   "death.attack.createdelightcore.molten_metal": "%1$s变成了熔融金属的一部分",
