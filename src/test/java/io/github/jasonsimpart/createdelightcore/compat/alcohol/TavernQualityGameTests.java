@@ -1112,15 +1112,17 @@ public class TavernQualityGameTests {
                 }
             }
 
-            // Shrimp cocktail actual XP gain scales +3 / +3 / +6 / +9 across NONE / IRON / GOLD / DIAMOND.
+            // Start with experience to verify a fixed point award at every quality.
             var xpPlayer = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShrimpTest"));
-            int[] expectedLevels = {3, 3, 6, 9};
+            int[] expectedPoints = {120, 120, 240, 360};
             for (int i = 0; i < qualities.length; i++) {
-                xpPlayer.experienceLevel = 0;
+                xpPlayer.giveExperiencePoints(73);
+                int startingPoints = xpPlayer.totalExperience;
                 var stack = TavernQuality.qualify(new ItemStack(item("kaleidoscope_world_liquor:shrimp_cocktail")), qualities[i]);
                 stack.finishUsingItem(helper.getLevel(), xpPlayer);
-                helper.assertTrue(xpPlayer.experienceLevel == expectedLevels[i],
-                        "Shrimp cocktail grants " + expectedLevels[i] + " levels at " + qualities[i] + ", got " + xpPlayer.experienceLevel);
+                int gained = xpPlayer.totalExperience - startingPoints;
+                helper.assertTrue(gained == expectedPoints[i],
+                        "Shrimp cocktail grants " + expectedPoints[i] + " points at " + qualities[i] + ", got " + gained);
             }
 
             // Around the World at DIAMOND applies vanilla status effects at level III (amplifier 2) for 200 ticks.
