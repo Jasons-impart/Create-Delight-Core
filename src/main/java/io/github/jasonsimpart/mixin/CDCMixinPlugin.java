@@ -20,6 +20,8 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
 
     private static final List<Rule> RULES = List.of(
             Rule.forPackage(MIXIN_ROOT + "lightmanscurrency.", ModIds.LIGHTMANS_CURRENCY),
+            Rule.forPackage(MIXIN_ROOT + "createaddition.", ModIds.CREATEADDITION),
+            Rule.forPackage(MIXIN_ROOT + "create_mechanical_spawner.", ModIds.CREATE_MECHANICAL_SPAWNER),
             Rule.forPackage(MIXIN_ROOT + "createconnected.", ModIds.CREATE_CONNECTED),
             Rule.forPackage(MIXIN_ROOT + "alexscaves.", ModIds.ALEXSCAVES),
             Rule.forPackage(MIXIN_ROOT + "bakeries.", ModIds.BAKERIES),

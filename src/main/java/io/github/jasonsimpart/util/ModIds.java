@@ -11,7 +11,9 @@ public final class ModIds {
     public static final String CURIOS = "curios";
     public static final String CMR = "cmr";
     public static final String CREATE = "create";
+    public static final String CREATEADDITION = "createaddition";
     public static final String CREATE_CONNECTED = "create_connected";
+    public static final String CREATE_MECHANICAL_SPAWNER = "create_mechanical_spawner";
     public static final String CREATE_METALLURGY = "createmetallurgy";
     public static final String CREATE_UTILITIES = "createutilities";
     public static final String DREADSTEEL = "dreadsteel";
