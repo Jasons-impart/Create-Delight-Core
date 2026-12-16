@@ -15,6 +15,7 @@ public final class ModIds {
     public static final String CREATE_CONNECTED = "create_connected";
     public static final String CREATE_MECHANICAL_SPAWNER = "create_mechanical_spawner";
     public static final String CREATE_METALLURGY = "createmetallurgy";
+    public static final String CREATE_NEW_AGE = "create_new_age";
     public static final String CREATE_UTILITIES = "createutilities";
     public static final String DREADSTEEL = "dreadsteel";
     public static final String ECLIPTIC_SEASONS = "eclipticseasons";

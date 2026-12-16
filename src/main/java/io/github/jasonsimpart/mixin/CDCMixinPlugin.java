@@ -23,6 +23,8 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(MIXIN_ROOT + "createaddition.", ModIds.CREATEADDITION),
             Rule.forPackage(MIXIN_ROOT + "create_mechanical_spawner.", ModIds.CREATE_MECHANICAL_SPAWNER),
             Rule.forPackage(MIXIN_ROOT + "createconnected.", ModIds.CREATE_CONNECTED),
+            Rule.forPackage(MIXIN_ROOT + "client.createnewage.", ModIds.CREATE_NEW_AGE),
+            Rule.forPackage(MIXIN_ROOT + "client.vintageimprovements.", ModIds.VINTAGE_IMPROVEMENTS),
             Rule.forPackage(MIXIN_ROOT + "alexscaves.", ModIds.ALEXSCAVES),
             Rule.forPackage(MIXIN_ROOT + "bakeries.", ModIds.BAKERIES),
             Rule.forPackage(MIXIN_ROOT + "constructionwand.", ModIds.CONSTRUCTION_WAND, ModIds.QUALITY_FOOD),
