@@ -82,6 +82,9 @@
     "lightmanscurrency.LegacySlotWeightsMixin"
   ],
   "client": [
+    "client.createnewage.CNAPondersMixin",
+    "client.vintageimprovements.VintagePonderSceneMixin",
+    "client.vintageimprovements.VintagePonderTagMixin",
     "minecraft.CreativeModeInventoryScreenMixin",
     "minecraft.CreativeTabsScreenPageMixin",
     "xaero.MinimapInternetMixin",

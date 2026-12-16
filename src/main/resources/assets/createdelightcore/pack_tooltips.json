@@ -19,5 +19,10 @@
   "luncheonmeatsdelight:can_shell_small_toast": "ctrl",
   "bakeries:mould_toast": "ctrl",
   "bakeries:mould_cheese_cocoa_toast": "ctrl",
+  "createmetallurgy:wolframite_ore": "shift",
+  "createdelightcore:prospector": "shift",
+  "bakeries:cream_cake": "shift",
+  "bakeries:tiramisu": "shift",
+  "bakeries:mould_pound_cake": "ctrl",
   "brewinandchewin:keg": "shift,ctrl"
 }
