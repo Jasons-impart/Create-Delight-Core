@@ -143,6 +143,8 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 dependencies {
     compileOnly('curse.maven:improved-mobs-282639:8706227')
     compileOnly('curse.maven:tenshilib-312040:8706217')
+    compileOnly('curse.maven:createaddition-439890:7518252')
+    compileOnly('curse.maven:create-mechanical-spawner-821828:8418593')
     compileOnly('curse.maven:tacz-1-21-1-1353462:8547439')
     compileOnly('cdpr.ports:tetra:1.21.1-6.13.0')
     compileOnly('curse.maven:ecliptic-seasons-1118306:8849038')
