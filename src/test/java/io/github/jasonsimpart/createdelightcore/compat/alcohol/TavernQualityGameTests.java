@@ -1402,6 +1402,11 @@ public class TavernQualityGameTests {
             var drinker = EntityType.COW.create(level);
             drinker.moveTo(origin.x, origin.y, origin.z, 0, 0);
             drinker.setHealth(5.0F);
+            // Sonic booms can randomly crit through Apothic Attributes. Measure only the drink's multiplier.
+            var critDamage = ForgeRegistries.ATTRIBUTES.getValue(id("attributeslib:crit_damage"));
+            if (critDamage != null && drinker.getAttributes().hasAttribute(critDamage)) {
+                drinker.getAttribute(critDamage).setBaseValue(1.0);
+            }
             var sculkSpecial = new ItemStack(item("kaleidoscope_tavern:sculk_special"));
             var shriekAttack = effect("kaleidoscope_tavern:shriek_attack");
             Quality[] qualities = {Quality.NONE, Quality.GOLD, Quality.DIAMOND};
@@ -1409,6 +1414,9 @@ public class TavernQualityGameTests {
             for (int i = 0; i < qualities.length; i++) {
                 var target = EntityType.COW.create(level);
                 target.setPos(origin.x, origin.y, origin.z + 4);
+                // Leave enough health to observe excess damage instead of capping it at the cow's normal 10 HP.
+                target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
+                target.setHealth(target.getMaxHealth());
                 float targetHealth = target.getHealth();
                 float expectedDamage = drinker.getHealth() * multipliers[i];
                 try {

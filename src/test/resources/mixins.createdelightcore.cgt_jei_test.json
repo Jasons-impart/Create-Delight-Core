@@ -4,6 +4,7 @@
   "package": "io.github.jasonsimpart.createdelightcore.mixin.creategearsandtavern",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "CgtJeiServerTestMixin",
     "CgtJeiPluginMixin",
     "CgtJeiDrinkRecipesMixin",
     "CgtJeiFluidSubtypeMixin",
