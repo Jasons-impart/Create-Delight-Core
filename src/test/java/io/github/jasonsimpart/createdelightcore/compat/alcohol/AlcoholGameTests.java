@@ -1,5 +1,6 @@
 package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 
+import de.cadentem.quality_food.config.ServerConfig;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
@@ -8,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -48,31 +51,78 @@ public class AlcoholGameTests {
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
-    public static void fireAleTooltipsMatchItsNativeEffectsWithoutDoubleApplying(GameTestHelper helper) {
+    public static void fireAleQualityMatchesConsumptionAndSources(GameTestHelper helper) {
         String source = "irons_spellbooks:fire_ale";
+        String walking = "blackknightarmor:magma_walking";
         AlcoholDrinks.registerDrink(source, AlcoholDrinks.STANDARD_DURATION);
-        AlcoholDrinks.registerTooltipEffect(source, "minecraft:nausea", 100, 3);
-        AlcoholDrinks.registerTooltipEffect(source, "minecraft:fire_resistance", 900, 0);
-        AlcoholDrinks.registerTooltipEffect(source, "minecraft:haste", 900, 2);
+        AlcoholDrinks.registerQualityBonus(source, "minecraft:fire_resistance", 900, 0, true);
+        AlcoholDrinks.registerQualityBonus(source, "minecraft:haste", 900, 0, false);
+        AlcoholDrinks.registerQualityBonus(source, walking, 900, 0, true);
+        var magma = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.parse(walking));
+        helper.assertTrue((magma != null) == ModList.get().isLoaded("blackknightarmor"), "Resolve optional magma walking");
+        var sources = AlcoholDrinks.tooltipEffectSources();
+        for (String id : List.of("minecraft:fire_resistance", "minecraft:haste", walking, "minecraft:nausea")) {
+            boolean expected = !id.equals("minecraft:nausea") && (!id.equals(walking) || magma != null);
+            long count = sources.getOrDefault(id, List.of()).stream().filter(source::equals).count();
+            helper.assertTrue(count == (expected ? 1 : 0), "Unexpected fire ale JEED sources for " + id);
+        }
+        var player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        player.getAbilities().instabuild = false;
+        var ale = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(source));
+        try {
+            TavernQualityGameTests.withPackQualityConfig(() -> {
+                assertFireAle(helper, ale, magma, Quality.NONE, 900, 0);
+                assertFireAle(helper, ale, magma, Quality.IRON, 1350, 0);
+                assertFireAle(helper, ale, magma, Quality.GOLD, 1350, 1);
+                assertFireAle(helper, ale, magma, Quality.DIAMOND, 2700, 2);
+                var config = ServerConfig.QUALITY_CONFIG.get(Quality.GOLD);
+                config.durationMultiplier.set(2.0);
+                config.amplifierAddition.set(2);
+                assertFireAle(helper, ale, magma, Quality.GOLD, 1800, 2);
+            });
+            player.removeAllEffects();
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 3));
+            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 1500, 4));
+            new ItemStack(ale).finishUsingItem(helper.getLevel(), player);
+            helper.assertTrue(player.hasEffect(MobEffects.CONFUSION) && player.getEffect(MobEffects.CONFUSION).getDuration() == 80,
+                    "Do not remove or refresh a pre-existing nausea dose");
+            helper.assertTrue(player.getEffect(MobEffects.DIG_SPEED).getAmplifier() == 4,
+                    "Keep stronger haste");
+        } finally {
+            player.removeAllEffects();
+        }
+        helper.succeed();
+    }
+
+    private static void assertFireAle(GameTestHelper helper, Item ale, MobEffect magma, Quality quality,
+                                      int duration, int hasteAmplifier) {
         var player = FakePlayerFactory.getMinecraft(helper.getLevel());
         player.removeAllEffects();
-        player.getAbilities().instabuild = false;
-        var drink = new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(source)));
+        var drink = new ItemStack(ale);
+        if (quality != Quality.NONE) QualityUtils.applyQuality(drink, quality);
+        helper.assertTrue(QualityUtils.getQuality(drink) == quality, "Missing fire ale quality " + quality);
         var shown = AlcoholDrinks.tooltipEffects(drink);
-        helper.assertTrue(shown.size() == 4 && AlcoholDrinks.effects(drink).size() == 1,
-                "Show the three native effects and drunk, but only apply one managed effect");
+        helper.assertTrue(shown.size() == (magma == null ? 3 : 4)
+                && shown.stream().map(MobEffectInstance::getEffect).distinct().count() == shown.size(),
+                "Show each registered effect once");
         var result = drink.finishUsingItem(helper.getLevel(), player);
-        var tankard = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse("brewinandchewin:tankard"));
-        helper.assertTrue(result.is(tankard != null && tankard != Items.AIR ? tankard : Items.GLASS_BOTTLE),
-                "Fire Ale returns the B&C tankard when available, otherwise its native glass container");
+        helper.assertTrue(result.is(ForgeRegistries.ITEMS.getValue(ResourceLocation.parse("brewinandchewin:tankard"))),
+                "Fire ale returns its tankard");
+        helper.assertTrue(!player.hasEffect(MobEffects.CONFUSION), "Native nausea must not run");
+        assertDrunk(helper, player.getEffect(effect("drunk")), 600, 3 - quality.level());
+        helper.assertTrue(player.hasEffect(MobEffects.DIG_SPEED) && player.hasEffect(MobEffects.FIRE_RESISTANCE)
+                && (magma == null || player.hasEffect(magma)), "Missing fire ale bonus");
         for (var effect : shown) {
             var actual = player.getEffect(effect.getEffect());
+            if (!AlcoholDrinks.isDrunkEffect(effect.getEffect())) {
+                int amplifier = effect.getEffect() == MobEffects.DIG_SPEED ? hasteAmplifier : 0;
+                helper.assertTrue(effect.getDuration() == duration && effect.getAmplifier() == amplifier,
+                        "Wrong fire ale tooltip for " + quality + ": " + effect);
+            }
             helper.assertTrue(actual != null && actual.getDuration() == effect.getDuration()
                             && actual.getAmplifier() == effect.getAmplifier(),
-                    "Tooltip must describe the real native or managed effect: " + effect);
+                    "Fire ale tooltip must match consumption: " + effect);
         }
-        player.removeAllEffects();
-        helper.succeed();
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)

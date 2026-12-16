@@ -92,6 +92,9 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".ironsspellbooks.FireAleContainerMixin")) {
             return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "brewinandchewin");
         }
+        if (mixinClassName.endsWith(".ironsspellbooks.FireAleEffectMixin")) {
+            return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "quality_food");
+        }
         if (mixinClassName.contains(".mixin.ironsspellbooks.")) {
             return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "quality_food_fluids");
         }

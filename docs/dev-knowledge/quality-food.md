@@ -39,6 +39,10 @@ QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <
 
 ## 酒类物品提示
 
+`AlcoholDrinks.registerQualityBonus` 在 `registerDrink` 后登记基础时长（tick）、从 0 开始的等级和 `durationOnly`。消费与提示共用 `FoodUtils.modifyEffect` 的计算结果，JEED 在服务端与客户端共用 `tooltipEffectSources()`。仅展示上游已施加的效果仍用 `registerTooltipEffect`。
+
+烈焰麦酒的原生 `DrinkableItem.drinkAction` 会直接施加急迫 III，后加低等级急迫无法降级。启用品质增益且可生成效果时，`FireAleEffectMixin` 跳过该酒的原生回调，`AlcoholConsumptionMixin` 在扣除物品前读取品质并在消费后施加醉酒及增益。抗火和可选的岩浆行走仅延长时长，急迫同时提升等级。酒杯返还独立于这条效果路径。
+
 森罗瓶酒、森罗果酿、沿用森罗瓶型的世界名酒和醋的文字提示显示 QF 品质，并在有颜色定义时显示颜色。`TavernQuality.tooltipEffects` 为这些 `DrinkBlockItem` 复用饮用效果，`AlcoholTooltips` 按 QF 客户端选项添加 `EffectComponent`，由 QF 显示效果图标和概率。世界名酒瓶优先使用附属模组的颜色名称和 RGB，其他瓶装饮品使用森罗原生颜色标签。
 
 `CocktailBlockItem` 及其子类显示 QF 品质，并通过 `PotionUtils.addPotionTooltip` 以原版文字格式显示必定生效的饮用效果。整合包 `03_tavern_jeed.js` 为长岛冰茶和教父登记传送触发的饥饿、生命恢复和伤害吸收，并为教父登记缓降。
