@@ -41,6 +41,7 @@
     "kaleidoscopetavern.ZenithEffectMixin",
     "kaleidoscopetavern.ShriekAttackEffectMixin",
     "kaleidoscopeworldliquor.BeheadingBossMixin",
+    "kaleidoscopeworldliquor.LevelBoostExperienceMixin",
     "kaleidoscopeworldliquor.RespawnEffectMixin",
     "kaleidoscopeworldliquor.TequilaDamageMixin",
     "youkaishomecoming.FermentationTankQualityMixin",
