@@ -1636,7 +1636,7 @@ public class TavernQualityGameTests {
         helper.succeed();
     }
 
-    private static void withPackQualityConfig(Runnable test) {
+    static void withPackQualityConfig(Runnable test) {
         Map<Quality, double[]> savedDoubles = new EnumMap<>(Quality.class);
         Map<Quality, Integer> savedAmps = new EnumMap<>(Quality.class);
         for (Quality quality : List.of(Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {

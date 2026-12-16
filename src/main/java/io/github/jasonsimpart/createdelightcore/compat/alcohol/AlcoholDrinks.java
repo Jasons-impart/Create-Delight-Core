@@ -1,5 +1,6 @@
 package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 
+import de.cadentem.quality_food.util.FoodUtils;
 import de.cadentem.quality_food.util.QualityUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -43,10 +44,19 @@ public final class AlcoholDrinks {
     }
 
     public static void registerBonus(String source, String effect, int duration, int amplifier) {
+        registerBonus(source, effect, duration, amplifier, Scaling.FIXED);
+    }
+
+    public static void registerQualityBonus(String source, String effect, int duration, int amplifier, boolean durationOnly) {
+        if (!ModList.get().isLoaded("quality_food") || !ForgeRegistries.MOB_EFFECTS.containsKey(id(effect))) return;
+        registerBonus(source, effect, duration, amplifier, durationOnly ? Scaling.DURATION_ONLY : Scaling.QUALITY);
+    }
+
+    private static void registerBonus(String source, String effect, int duration, int amplifier, Scaling scaling) {
         Profile profile = PROFILES.get(source);
         if (profile == null) throw new IllegalArgumentException("Register drink before its bonus: " + source);
         if (duration <= 0 || amplifier < 0) throw new IllegalArgumentException("Invalid bonus for " + source);
-        var bonus = new Bonus(id(effect), duration, amplifier);
+        var bonus = new Bonus(id(effect), duration, amplifier, scaling);
         profile.bonuses.removeIf(existing -> existing.effect.equals(bonus.effect));
         profile.bonuses.add(bonus);
     }
@@ -60,16 +70,30 @@ public final class AlcoholDrinks {
         Profile profile = PROFILES.get(source);
         if (profile == null) throw new IllegalArgumentException("Register drink before its tooltip: " + source);
         if (duration <= 0 || amplifier < 0) throw new IllegalArgumentException("Invalid tooltip effect for " + source);
-        var tooltip = new Bonus(id(effect), duration, amplifier);
+        var tooltip = new Bonus(id(effect), duration, amplifier, Scaling.FIXED);
         profile.nativeTooltips.removeIf(existing -> existing.effect.equals(tooltip.effect));
         profile.nativeTooltips.add(tooltip);
     }
 
     public static Map<String, List<String>> tooltipEffectSources() {
         Map<String, List<String>> sources = new LinkedHashMap<>();
-        PROFILES.forEach((source, profile) -> profile.nativeTooltips.forEach(tooltip ->
-                sources.computeIfAbsent(tooltip.effect.toString(), key -> new ArrayList<>()).add(source)));
+        PROFILES.forEach((source, profile) -> {
+            Set<ResourceLocation> effects = new LinkedHashSet<>();
+            profile.nativeTooltips.forEach(tooltip -> effects.add(tooltip.effect));
+            for (Bonus bonus : profile.bonuses) {
+                if (bonus.scaling != Scaling.FIXED) effects.add(bonus.effect);
+            }
+            for (ResourceLocation effect : effects) {
+                sources.computeIfAbsent(effect.toString(), key -> new ArrayList<>()).add(source);
+            }
+        });
         return sources;
+    }
+
+    public static boolean hasQualityBonuses(ItemStack stack) {
+        Profile profile = profile(stack);
+        return profile != null && ForgeRegistries.MOB_EFFECTS.containsKey(DRUNK)
+                && profile.bonuses.stream().anyMatch(bonus -> bonus.scaling != Scaling.FIXED && bonus.create(stack) != null);
     }
 
     public static List<String> sources() { return List.copyOf(PROFILES.keySet()); }
@@ -84,8 +108,8 @@ public final class AlcoholDrinks {
         List<MobEffectInstance> result = new ArrayList<>();
         result.add(dose);
         for (Bonus bonus : profile.bonuses) {
-            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(bonus.effect);
-            if (effect != null) result.add(new MobEffectInstance(effect, bonus.duration, bonus.amplifier));
+            MobEffectInstance instance = bonus.create(stack);
+            if (instance != null) result.add(instance);
         }
         return result;
     }
@@ -94,8 +118,8 @@ public final class AlcoholDrinks {
         List<MobEffectInstance> result = new ArrayList<>(effects(stack));
         Profile profile = profile(stack);
         if (profile != null) for (Bonus tooltip : profile.nativeTooltips) {
-            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(tooltip.effect);
-            if (effect != null) result.add(new MobEffectInstance(effect, tooltip.duration, tooltip.amplifier));
+            MobEffectInstance instance = tooltip.create(stack);
+            if (instance != null) result.add(instance);
         }
         return result;
     }
@@ -183,5 +207,18 @@ public final class AlcoholDrinks {
         }
     }
 
-    private record Bonus(ResourceLocation effect, int duration, int amplifier) {}
+    private enum Scaling { FIXED, QUALITY, DURATION_ONLY }
+
+    private record Bonus(ResourceLocation effect, int duration, int amplifier, Scaling scaling) {
+        @Nullable
+        MobEffectInstance create(ItemStack stack) {
+            MobEffect type = ForgeRegistries.MOB_EFFECTS.getValue(effect);
+            if (type == null) return null;
+            var base = new MobEffectInstance(type, duration, amplifier);
+            if (scaling == Scaling.FIXED) return base;
+            var scaled = FoodUtils.modifyEffect(base, QualityUtils.getQuality(stack)).orElse(null);
+            if (scaled == null || scaling == Scaling.QUALITY) return scaled;
+            return new MobEffectInstance(type, scaled.getDuration(), amplifier);
+        }
+    }
 }
