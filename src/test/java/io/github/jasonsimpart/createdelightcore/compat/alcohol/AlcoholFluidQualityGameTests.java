@@ -215,9 +215,14 @@ public class AlcoholFluidQualityGameTests {
         recipeClass.getField("ingredients").set(recipe, new ArrayList<>(List.of(Ingredient.of(Items.APPLE))));
         recipeClass.getField("inputFluid").set(recipe, fluid("mio", 1000));
         var fluidTemplate = QualityFoodFluidsApi.withQuality(fluid("mead", 1000), Quality.GOLD);
-        var itemTemplate = new ItemStack(Items.CARROT, 4);
-        QualityUtils.applyQuality(itemTemplate, Quality.GOLD);
-        recipeClass.getField("results").set(recipe, new ArrayList<>(List.of(itemTemplate)));
+        // The tank accepts one item per slot and inserts each result once, as in the native nattou recipe.
+        var itemTemplates = new ArrayList<ItemStack>();
+        for (int i = 0; i < 4; i++) {
+            var carrot = new ItemStack(Items.CARROT);
+            QualityUtils.applyQuality(carrot, Quality.GOLD);
+            itemTemplates.add(carrot);
+        }
+        recipeClass.getField("results").set(recipe, itemTemplates);
         recipeClass.getField("outputFluid").set(recipe, fluidTemplate);
         var finish = tile.getClass().getDeclaredMethod("finishRecipe", Level.class,
                 Class.forName("dev.xkmc.youkaishomecoming.content.pot.ferment.FermentationRecipe"));
@@ -242,9 +247,12 @@ public class AlcoholFluidQualityGameTests {
             helper.assertTrue(seed < 10000, "Qualified batch has an available QFF quality roll");
             random.setSeed(seed - 1);
             finish.invoke(tile, helper.getLevel(), recipe);
-            helper.assertTrue(QualityFoodFluidsApi.getQuality(tank.getFluidInTank(0)) == expected,
+            var fluidOutput = tank.getFluidInTank(0);
+            helper.assertTrue(fluidOutput.getFluid() == fluidTemplate.getFluid() && fluidOutput.getAmount() == 1000,
+                    "Expected 1000 mB of mead, got " + fluidOutput);
+            helper.assertTrue(QualityFoodFluidsApi.getQuality(fluidOutput) == expected,
                     "Fluid output uses actual item and fluid inputs: expected " + expected + ", got "
-                            + QualityFoodFluidsApi.getQuality(tank.getFluidInTank(0)) + ", item " + batch[0] + ", fluid " + batch[1]);
+                            + QualityFoodFluidsApi.getQuality(fluidOutput) + ", item " + batch[0] + ", fluid " + batch[1]);
             int carrots = 0;
             for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 var output = inventory.getItem(slot);
@@ -254,10 +262,12 @@ public class AlcoholFluidQualityGameTests {
                 }
                 helper.assertTrue(!output.is(Items.APPLE), "The native recipe consumed the actual item input");
             }
-            helper.assertTrue(carrots == 4, "Keep native result counts");
+            helper.assertTrue(carrots == 4, "Expected 4 carrots, got " + carrots
+                    + ", item " + batch[0] + ", fluid " + batch[1]);
             tank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
         }
-        helper.assertTrue(QualityUtils.getQuality(itemTemplate) == Quality.GOLD
+        helper.assertTrue(itemTemplates.size() == 4 && itemTemplates.stream().allMatch(template ->
+                        template.getCount() == 1 && QualityUtils.getQuality(template) == Quality.GOLD)
                 && QualityFoodFluidsApi.getQuality(fluidTemplate) == Quality.GOLD, "Do not mutate shared fermentation templates");
         helper.succeed();
     }

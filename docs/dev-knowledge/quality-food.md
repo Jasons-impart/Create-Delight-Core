@@ -18,6 +18,8 @@ Quality Food 的 `QualityUtils.applyQuality(ItemStack, Quality)` 实际调用三
 
 妖归使用的 L2Library 2.4.25 `BaseTank.fill(stack, EXECUTE)` 会 `shrink` 调用者传入的流体；测试或后续计算需要传副本，或在入罐后用 `getFluidInTank(0).copy()` 获取实际批次，不能继续把已耗空的变量当原料。
 
+妖归 2.7.0 发酵桶每格限放 1 件物品。带流体的 `SimpleFermentationRecipe` 对 `results` 每一项只调用一次 `addItem`，忽略剩余堆叠。构造多件产物时按原生 `nattou` 配方逐件列出。混合发酵 GameTest 用 4 个单件结果验证 4 根胡萝卜与 1000 mB 蜜酒共用品质，单个 `count=4` 的结果在原生结算时只会入槽 1 根。
+
 Quality Food 的 `RecipeApplierMixin` 会在 `applyRecipeOn` 之后对每个结果调用 `applyQuality(result, List.of(input), player)`。这条路径会按原料品质权重再随机掷一次铁/金/钻石（各档独立判定，后面掷中的会盖住前面的），并且改的是共享模板。
 
 CDC 的 `QualityFoodMixin.applyQualityFromIngredientsMixin` 会拦截上述掷骰入口：任一有效原料没有有效品质时，清掉产物品质并取消掷骰；全部有效原料都已有品质时则放行上游掷骰，所以铁星原料有机会出金星。
