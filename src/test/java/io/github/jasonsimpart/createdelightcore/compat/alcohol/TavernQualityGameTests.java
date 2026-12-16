@@ -1188,6 +1188,45 @@ public class TavernQualityGameTests {
     }
 
     @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
+    public static void worldLiquorTimedEffectsScaleWithQuality(GameTestHelper helper) {
+        withPackQualityConfig(() -> {
+            record DrinkEffectSpec(String item, String effect, boolean scalesAmplifier) {}
+            var specs = List.of(
+                    new DrinkEffectSpec("sour_plum", "tequila", true),
+                    new DrinkEffectSpec("highball", "creative_flight", false),
+                    new DrinkEffectSpec("gin_tonic", "continuous_heal", true),
+                    new DrinkEffectSpec("pine_colada", "double_damage", true)
+            );
+            var qualities = List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND);
+            double[] multipliers = {1.0, 1.5, 1.5, 3.0};
+            int[] amplifierAdditions = {0, 0, 1, 2};
+            var drinker = EntityType.COW.create(helper.getLevel());
+            String worldLiquor = "kaleidoscope_world_liquor:";
+            for (var spec : specs) {
+                var template = new ItemStack(item(worldLiquor + spec.item()));
+                var primary = effect(worldLiquor + spec.effect());
+                int tier = template.is(item(worldLiquor + "sour_plum")) ? TavernQuality.NORMAL_BREW_LEVEL - 1 : 0;
+                var data = DrinkEffectDataReloadListener.INSTANCE.get(template.getItem());
+                var entry = data.effects().get(tier).stream().filter(e -> e.effect() == primary).findFirst().orElseThrow();
+                for (int i = 0; i < qualities.size(); i++) {
+                    var quality = qualities.get(i);
+                    var stack = TavernQuality.qualify(template, quality);
+                    drinker.removeAllEffects();
+                    stack.finishUsingItem(helper.getLevel(), drinker);
+                    var applied = drinker.getEffect(primary);
+                    int expectedTicks = (int) (entry.duration() * 20 * multipliers[i]);
+                    int expectedAmp = entry.amplifier() + (spec.scalesAmplifier() ? amplifierAdditions[i] : 0);
+                    helper.assertTrue(applied != null && applied.getDuration() == expectedTicks
+                                    && applied.getAmplifier() == expectedAmp,
+                            spec.item() + " should apply " + expectedTicks + " ticks at amplifier " + expectedAmp
+                                    + " for " + quality + ", got " + applied);
+                }
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty", timeoutTicks = 40)
     public static void diamondFoodEffectsPreserveDurationOnlyEffectLevels(GameTestHelper helper) {
         withPackQualityConfig(() -> {
             record EffectSpec(String id, int diamondAmplifier) {}
