@@ -69,6 +69,7 @@ QF 2.4.3 的 `FoodUtils.modifyEffect` 在品质调整后统一丢弃 `duration <
 | 路径 | 策略 | 实现 | 注意 |
 |---|---|---|---|
 | 冷冻方块 tick | 原样继承 | `mixin/ratatouille/FrozenBlockEntityQualityMixin` | 鼓风机冷冻走 Create `RecipeApplier`（Quality Food 已覆盖），本 mixin 只修方块实体 tick。先 `copy()` `getResultItem` 模板；`@ModifyVariable(ordinal = 1)` 对准输出 `newStack`，`0` 是输入。 |
+| 家具冰箱冷冻室（`light_freezer` / `dark_freezer`） | 原样继承 | `mixin/refurbished_furniture/FreezerQualityMixin` | 继承 `ProcessingContainerBlockEntity` 的冷冻台仅当 `this instanceof FreezerBlockEntity` 时接管 `canProcessInput` 的 `canOutput` 堆叠判定与 `onCompleteProcess` 的扣料前品质采样/写入，避免同星无法堆叠或不同星串味。 |
 | 挤压盆 | 原样继承 | `mixin/ratatouille/SqueezeBasinBlockEntityMixin` | `rollResults` 新建产物，不经 `RecipeApplier`。扣料前采样槽 0，`acceptOutputs` 前写入首个产物；输入只有槽 0，不要读槽 1。 |
 | 脱粒机 | 原样继承 | `mixin/ratatouille/ThresherBlockEntityMixin` | 产物当时通常尚无品质，直接 `applyQuality(stack, 输入)`。 |
 | 机械脱模器 | 原样继承 | `mixin/ratatouille/MechanicalDemolderQualityMixin` | 走 `RecipeApplier`，Quality Food 会先掷级并可能改共享模板。必须 `copy()`、清除 `quality_food`，再写成当前输入品质。测法：铁星烤好的蛋糕模具走机械脱模，胚应仍是铁星；再脱金星后再脱铁星或无星，后面不应被上一份金星污染。烤箱后、脱模前模具仍是铁星，说明问题在脱模这一步。 |

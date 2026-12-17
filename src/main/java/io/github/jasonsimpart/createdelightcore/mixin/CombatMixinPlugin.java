@@ -42,6 +42,9 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".bakeries.DoughCraftingRecipeQualityMixin")) {
             return decide(mixinClassName, "bakeries") && decide(mixinClassName, "quality_food");
         }
+        if (mixinClassName.endsWith(".refurbished_furniture.FreezerQualityMixin")) {
+            return decide(mixinClassName, "refurbished_furniture") && decide(mixinClassName, "quality_food");
+        }
         if (mixinClassName.endsWith(".AbstractVillagerMixin") || mixinClassName.contains(".mixin.lightmanscurrency.")) {
             return decide(mixinClassName, "lightmanscurrency");
         }
