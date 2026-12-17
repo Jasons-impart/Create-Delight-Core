@@ -74,6 +74,10 @@ import plus.dragons.createdragonsplus.integration.jei.category.FanFreezingCatego
 @SuppressWarnings("unused")
 @ParametersAreNonnullByDefault
 public class CDJEI implements IModPlugin {
+    static {
+        io.github.jasonsimpart.createdelightcore.compat.jei.anvil.AnvilClicks.register();
+    }
+
     private static final ResourceLocation ID = CreateDelightCore.id("jei_plugin");
     private static final TagKey<Fluid> HIDDEN_FLUIDS = FluidTags.create(
             ResourceLocation.fromNamespaceAndPath("c", "hidden_from_recipe_viewers"));

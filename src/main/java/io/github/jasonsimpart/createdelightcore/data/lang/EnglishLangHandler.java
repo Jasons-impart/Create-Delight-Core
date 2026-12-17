@@ -296,6 +296,18 @@ public class EnglishLangHandler {
         addVirtualFluid(provider, CDFluids.LUSH_CONFITURE_JELLO, "Melted Lush Confiture Jello");
         addVirtualFluid(provider, CDFluids.GENETIC_CULTURE, "Genetic Culture");
         //jei
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.scroll", "Scroll Upgrade");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue", "Spell Imbuement");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.orb", "Equipment Upgrade");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring", "Affinity Ring Attunement");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue_hint", "Place imbueable equipment on the left and a spell scroll on the right.");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring_hint", "Attune an Affinity Ring with the corresponding spell scroll.");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.repair", "Repair");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.self", "Combine Matching Items");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.tome", "Ancient Tome Upgrades");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.detail", "Shift + Left Click to view this recipe");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.planks", "Planks");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.stone", "Stone Tool Materials");
         provider.add("jei." + CreateDelightCore.MODID + ".BlazeBurnerFluid", "Blaze Burner Fluid Recipe");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsume", "Consumes %smB");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsumeCool", "Consumes %smB");

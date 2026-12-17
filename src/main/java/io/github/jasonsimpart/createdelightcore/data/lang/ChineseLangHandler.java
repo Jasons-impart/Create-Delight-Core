@@ -419,6 +419,18 @@ public class ChineseLangHandler {
         provider.add("death.attack." + CreateDelightCore.MODID + ".radiation", "%1$s因辐射而浑身溃烂");
         provider.add("death.attack." + CreateDelightCore.MODID + ".radiation.player", "%1$s因辐射而浑身溃烂");
         //jei
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.scroll", "卷轴升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue", "法术注入");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.orb", "装备升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring", "亲和之戒调谐");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue_hint", "左槽放入支持法术注入的装备，右槽放入卷轴。");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring_hint", "用对应的法术卷轴调谐亲和之戒。");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.repair", "修复");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.self", "同类修复");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.tome", "古卷升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.detail", "Shift + 左键查看此配方");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.planks", "木板");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.stone", "石质工具材料");
         provider.add("jei." + CreateDelightCore.MODID + ".BlazeBurnerFluid", "烈焰人液体燃料配方");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsume", "消耗%smB");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsumeCool", "消耗%smB");
