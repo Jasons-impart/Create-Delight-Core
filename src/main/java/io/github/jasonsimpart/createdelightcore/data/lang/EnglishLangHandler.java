@@ -29,6 +29,17 @@ public class EnglishLangHandler {
     }
 
     private static void addManualOverrides(RegistrateLangProvider provider) {
+        replace(provider, "quality_type.quality_food.none", "Normal");
+        replace(provider, "quality_type.quality_food.iron", "Iron");
+        replace(provider, "quality_type.quality_food.gold", "Gold");
+        replace(provider, "quality_type.quality_food.diamond", "Diamond");
+        replace(provider, "tooltip.createdelightcore.tavern.quality", "Quality: %s");
+        replace(provider, "tooltip.createdelightcore.tavern.brewing", "Brewing: %s remaining");
+        replace(provider, "tooltip.createdelightcore.tavern.brewed", "Brewing complete");
+        replace(provider, "tooltip.createdelightcore.tavern.aging", "Aging to %s: %s remaining");
+        replace(provider, "tooltip.createdelightcore.tavern.aged", "Aging complete");
+        replace(provider, "tooltip.createdelightcore.tavern.shaker_requires_iron", "Mixing requires an iron-quality or better base spirit");
+
         replace(provider, "block.createdelightcore.snowman_cooler", "Snow Golem Cooler");
         replace(provider, "block.createdelightcore.empty_snowman_cooler", "Empty Snow Golem Cooler");
         replace(provider, "item.createdelightcore.frozen_cake", "Frozen Cake");
@@ -231,6 +242,8 @@ public class EnglishLangHandler {
         provider.add(CDCreativeTabs.FLUID.get(), "Create Delight | Fluid");
         provider.add(CDCreativeTabs.FOOD.get(), "Create Delight | Food");
         provider.add("key.categories.createdelightcore", "Create Delight");
+        provider.add("createdelightcore.trade.price_min", "Min");
+        provider.add("createdelightcore.trade.price_max", "Max");
         // Registrate already supplies the module and supply table names.
         replace(provider, CDItems.SPONSOR_MEDAL.get().getDescriptionId(), "§dJSI Sponsor Medal");
         provider.add("item.createdelightcore.sponsor_medal.desc", "Thank you for supporting the JSI Team");
@@ -271,17 +284,6 @@ public class EnglishLangHandler {
         addVirtualFluid(provider, CDFluids.ENCHANTED_FRUIT, "Enchanted fruit Milkshake");
         addVirtualFluid(provider, CDFluids.LUCUMA, "Lucuma Milkshake");
         addVirtualFluid(provider, CDFluids.PINK_DRAGON_FRUIT, "Pink Dragon fruit Milkshake");
-        //grape juice
-        addVirtualFluid(provider, CDFluids.RED_GRAPE, "Red Grape Juice");
-        addVirtualFluid(provider, CDFluids.JUNGLE_RED_GRAPE, "Jungle Red Grape Juice");
-        addVirtualFluid(provider, CDFluids.SAVANNA_RED_GRAPE, "Savanna Red Grape Juice");
-        addVirtualFluid(provider, CDFluids.TAIGA_RED_GRAPE, "Taiga Red Grape Juice");
-        addVirtualFluid(provider, CDFluids.WHITE_GRAPE, "White Grape Juice");
-        addVirtualFluid(provider, CDFluids.JUNGLE_WHITE_GRAPE, "Jungle White Grape Juice");
-        addVirtualFluid(provider, CDFluids.SAVANNA_WHITE_GRAPE, "Savanna White Grape Juice");
-        addVirtualFluid(provider, CDFluids.TAIGA_WHITE_GRAPE, "Taiga White Grape Juice");
-        addVirtualFluid(provider, CDFluids.WARPED_GRAPE, "Warped Grape Juice");
-        addVirtualFluid(provider, CDFluids.CRIMSON_GRAPE, "Crimson Grape Juice");
         //syrup
         addVirtualFluid(provider, CDFluids.BASE_SYRUP, "Base Syrup");
         addVirtualFluid(provider, CDFluids.STRAWBERRY_SYRUP, "Strawberry Syrup");
@@ -294,6 +296,18 @@ public class EnglishLangHandler {
         addVirtualFluid(provider, CDFluids.LUSH_CONFITURE_JELLO, "Melted Lush Confiture Jello");
         addVirtualFluid(provider, CDFluids.GENETIC_CULTURE, "Genetic Culture");
         //jei
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.scroll", "Scroll Upgrade");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue", "Spell Imbuement");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.orb", "Equipment Upgrade");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring", "Affinity Ring Attunement");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue_hint", "Place imbueable equipment on the left and a spell scroll on the right.");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring_hint", "Attune an Affinity Ring with the corresponding spell scroll.");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.repair", "Repair");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.self", "Combine Matching Items");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.tome", "Ancient Tome Upgrades");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.detail", "Shift + Left Click to view this recipe");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.planks", "Planks");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.stone", "Stone Tool Materials");
         provider.add("jei." + CreateDelightCore.MODID + ".BlazeBurnerFluid", "Blaze Burner Fluid Recipe");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsume", "Consumes %smB");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsumeCool", "Consumes %smB");

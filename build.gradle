@@ -20,6 +20,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 // Regression fixtures reference main registrations whose API dependencies are compile-only.
 configurations.testCompileOnly.extendsFrom(configurations.compileOnly)
+// The cauldron regression runtime follows the pack's Curios version; main compile APIs stay unchanged.
+configurations.testRuntimeClasspath.exclude group: 'top.theillusivec4.curios', module: 'curios-forge'
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 minecraft {
@@ -105,6 +107,7 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
+            args '--mixin.config=mixins.createdelightcore.cgt_jei_test.json'
             workingDirectory project.file('run/gametestserver')
             source sourceSets.test
             mods {
@@ -127,6 +130,11 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // Resolve and deobfuscate the pack's custom QFF jar for the named GameTest runtime.
+    flatDir {
+        dirs "${rootDir}/../mods"
+        content { includeGroup 'createdelight.local' }
+    }
     mavenCentral()
      flatDir {
          dir 'libs'
@@ -208,6 +216,10 @@ dependencies {
     // mixins are gated by CombatMixinPlugin when the target mod is absent.
     compileOnly fg.deobf("curse.maven:apothic-attributes-898963:5634071")
     compileOnly fg.deobf("curse.maven:placebo-283644:6274231")
+    compileOnly fg.deobf("curse.maven:apotheosis-313970:6461960")
+    testRuntimeOnly fg.deobf("curse.maven:apothic-attributes-898963:5634071")
+    testRuntimeOnly fg.deobf("curse.maven:placebo-283644:6274231")
+    testRuntimeOnly fg.deobf("curse.maven:apotheosis-313970:6461960")
     // Optional Sophisticated Backpacks refill-upgrade compatibility.
     compileOnly fg.deobf("curse.maven:sophisticated-backpacks-422301:8503063")
     compileOnly fg.deobf("curse.maven:sophisticated-core-618298:8503031")
@@ -215,8 +227,10 @@ dependencies {
     // compile against the JEI API but do not include it at runtime
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
-    // at runtime, use the full JEI jar for Forge
-    runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+    compileOnly fg.deobf("curse.maven:advanced-loot-info-1205426:8168726")
+    testRuntimeOnly fg.deobf("curse.maven:advanced-loot-info-1205426:8168726")
+    // The client-side anvil mixins also target JEI's internal layout interfaces.
+    implementation fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     //jade
     implementation fg.deobf("curse.maven:jade-324717:6855440")
 
@@ -292,12 +306,38 @@ dependencies {
     compileOnly fg.deobf("curse.maven:farmers-respite-551453:5543547")
     testRuntimeOnly fg.deobf("curse.maven:farmers-respite-551453:5543547")
     testRuntimeOnly fg.deobf("curse.maven:youkais-homecoming-957437:8004757")
+    // Optional Tavern quality/aging integration; use the exact pack version in regression tests.
+    compileOnly fg.deobf("curse.maven:kaleidoscope-tavern-1475175:8350841")
+    // Optional Northeast China Delight vat and seasoning bottle integration (pack version 4.0.1).
+    compileOnly fg.deobf("curse.maven:northeast-china-delight-1733076:9495077")
+    testRuntimeOnly fg.deobf("curse.maven:northeast-china-delight-1733076:9495077")
+    testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-tavern-1475175:8350841")
+    if (file("${rootDir}/../mods/kaleidoscope_world_liquor-1.2.0-forge-mc1.20.1-all.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:kaleidoscope_world_liquor-1.2.0-forge-mc1.20.1:all")
+    } else {
+        testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-world-liquor-1502365:9666349")
+    }
+    if (file("${rootDir}/../mods/kaleidoscope_fruit_brew_forge_1.20.1-1.0.2.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:kaleidoscope_fruit_brew_forge_1.20.1:1.0.2")
+    } else {
+        testRuntimeOnly fg.deobf("curse.maven:kaleidoscope-fruit-brew-1529404:8381689")
+    }
+    // Optional Monster Pot batch/quality integration, matching the pack's 1.3.0 jar.
+    compileOnly fg.deobf("curse.maven:dungeons-delight-1258923:8150763")
+    testRuntimeOnly fg.deobf("curse.maven:dungeons-delight-1258923:8150763")
+    if (file("${rootDir}/../mods/forge-runiclib-1.20.1-4.3.11.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:forge-runiclib-1.20.1:4.3.11")
+    } else {
+        testRuntimeOnly fg.deobf("curse.maven:runiclib-880879:8188415")
+    }
+    testRuntimeOnly fg.deobf("curse.maven:brewin-and-chewin-637808:6237884")
+    // Exercise the optional CGT bottle/fluid bridge when its local pack jar is available.
+    if (file("${rootDir}/../mods/creategearsandtavern-1.2.0-1.20.1.jar").isFile()) {
+        testRuntimeOnly fg.deobf("createdelight.local:creategearsandtavern:1.2.0-1.20.1")
+    }
     // quality foods
     implementation fg.deobf("curse.maven:quality-food-973932:8694434") // 2.4.3
 
-    // vinery
-    implementation fg.deobf("curse.maven:vinery-704465:6854288")
-    implementation fg.deobf("curse.maven:nethervinery-930072:6855728")
     // central kitchen
     // 在runData时需要改为compileOnly，然后gradle重载，然后runData。如果runData失败则多试几次
     // 不需要runData时改为implementation
@@ -342,15 +382,21 @@ dependencies {
     // multiblocked2 / ldlib — compile only for MBD2 recipe quality-transfer mixins
     compileOnly fg.deobf("curse.maven:multiblocked2-1104057:7415529")
     compileOnly fg.deobf("curse.maven:ldlib-626676:7809449")
-    // quality food fluids — compile only for copper basin fluid quality mixin
-    compileOnly files("${rootDir}/../mods/quality_food_fluids-1.20.1-0.1.4.jar")
+    // Alchemist cauldron recipes and quality transfer (optional at runtime).
+    compileOnly fg.deobf("curse.maven:irons-spells-n-spellbooks-855414:8680180")
+    testRuntimeOnly fg.deobf("curse.maven:irons-spells-n-spellbooks-855414:8680180")
+    testRuntimeOnly fg.deobf("curse.maven:curios-309927:6418456")
+    testRuntimeOnly fg.deobf("curse.maven:irons-lib-1492763:8364892")
+    testRuntimeOnly fg.deobf("curse.maven:player-animation-lib-658587:4587214")
+    // quality food fluids — optional machine quality integrations
+    compileOnly files("${rootDir}/../mods/quality_food_fluids-1.20.1-0.1.6.jar")
+    testRuntimeOnly fg.deobf("createdelight.local:quality_food_fluids-1.20.1:0.1.6")
     //sol
     implementation fg.deobf("curse.maven:solapplepie-704584:4596285")
     implementation fg.deobf("curse.maven:solcarrot-277616:4650707")
     // festival delicate
     implementation fg.deobf("curse.maven:festival-delicacies-1461231:7618167")
 
-    implementation fg.deobf("curse.maven:display-delight-1144296:8242933")
     implementation fg.deobf("curse.maven:northstar-redux-1318310:8486123")
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
     implementation ("com.eliotlash.mclib:mclib:20")
@@ -482,7 +528,48 @@ tasks.register('baldEagleChunkTicketsTest', JavaExec) {
     mainClass = 'io.github.jasonsimpart.createdelightcore.compat.alexsmobs.BaldEagleChunkTicketsTest'
 }
 
+tasks.register('villagerTradeRegressionTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests villager offers, trade titles, and ALI trade fallback.'
+    dependsOn tasks.named('testClasses')
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    workingDir = layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.jasonsimpart.createdelightcore.util.VillagerTradeRegressionTest'
+}
+
+// Mixin annotation-processor output can disappear while compileJava remains up-to-date.
+// Check the final production archive rather than accepting a successful Java compilation.
+tasks.register('verifyMixinRefmap') {
+    group = 'verification'
+    description = 'Verifies that the production jar includes its configured Mixin refmap.'
+    dependsOn tasks.named('jar'), 'reobfJar'
+    doLast {
+        def archiveFile = tasks.named('jar', Jar).get().archiveFile.get().asFile
+        new java.util.zip.ZipFile(archiveFile).withCloseable { archive ->
+            def configEntry = archive.getEntry('mixins.createdelightcore.json')
+            if (configEntry == null) {
+                throw new GradleException("Missing Mixin configuration in ${archiveFile.name}")
+            }
+            def config = archive.getInputStream(configEntry).withCloseable {
+                new groovy.json.JsonSlurper().parse(it, 'UTF-8')
+            }
+            def refmapEntry = config.refmap ? archive.getEntry(config.refmap as String) : null
+            if (refmapEntry == null) {
+                throw new GradleException("Missing Mixin refmap ${config.refmap} in ${archiveFile.name}; rebuild with clean build")
+            }
+            def refmap = archive.getInputStream(refmapEntry).withCloseable {
+                new groovy.json.JsonSlurper().parse(it, 'UTF-8')
+            }
+            if (!(refmap.mappings instanceof Map) || refmap.mappings.isEmpty()) {
+                throw new GradleException("Empty Mixin refmap ${config.refmap} in ${archiveFile.name}")
+            }
+            logger.lifecycle("Verified Mixin refmap ${config.refmap} in ${archiveFile.name}")
+        }
+    }
+}
+
 tasks.named('check').configure {
-    dependsOn tasks.named('extendedAeStartupTest')
+    dependsOn tasks.named('extendedAeStartupTest'), tasks.named('villagerTradeRegressionTest'), tasks.named('verifyMixinRefmap')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
 }

@@ -38,6 +38,17 @@ public class ChineseLangHandler {
     }
 
     private static void addManualOverrides(RegistrateCNLangProvider provider) {
+        replace(provider, "quality_type.quality_food.none", "普通");
+        replace(provider, "quality_type.quality_food.iron", "铁");
+        replace(provider, "quality_type.quality_food.gold", "金");
+        replace(provider, "quality_type.quality_food.diamond", "钻");
+        replace(provider, "tooltip.createdelightcore.tavern.quality", "品质：%s");
+        replace(provider, "tooltip.createdelightcore.tavern.brewing", "酿造中：剩余 %s");
+        replace(provider, "tooltip.createdelightcore.tavern.brewed", "酿造完成");
+        replace(provider, "tooltip.createdelightcore.tavern.aging", "陈酿至%s：剩余 %s");
+        replace(provider, "tooltip.createdelightcore.tavern.aged", "陈酿完成");
+        replace(provider, "tooltip.createdelightcore.tavern.shaker_requires_iron", "调酒需要铁品质或以上的基酒");
+
         replace(provider, "block.createdelightcore.snowman_cooler", "雪傀儡冷却室");
         replace(provider, "block.createdelightcore.empty_snowman_cooler", "空雪傀儡冷却室");
         replace(provider, "item.createdelightcore.frozen_cake", "寒冰蛋糕");
@@ -240,6 +251,8 @@ public class ChineseLangHandler {
         provider.add(CDCreativeTabs.FLUID.get(), "齿轮盛宴 | 流体");
         provider.add(CDCreativeTabs.FOOD.get(), "齿轮盛宴 | 食物");
         provider.add("key.categories.createdelightcore", "齿轮盛宴");
+        provider.add("createdelightcore.trade.price_min", "最低");
+        provider.add("createdelightcore.trade.price_max", "最高");
         provider.addItem(CDItems.KINETIC_CONFIGURATION_MODULE, "传动构形模块");
         provider.addItem(CDItems.STRUCTURAL_CONFIGURATION_MODULE, "结构构形模块");
         provider.addItem(CDItems.FLUID_CONFIGURATION_MODULE, "流体构形模块");
@@ -387,17 +400,6 @@ public class ChineseLangHandler {
         addVirtualFluid(provider, CDFluids.ENCHANTED_FRUIT, "附魔之果味奶昔");
         addVirtualFluid(provider, CDFluids.LUCUMA, "蛋黄果味奶昔");
         addVirtualFluid(provider, CDFluids.PINK_DRAGON_FRUIT, "火龙果味奶昔");
-        //grape juice
-        addVirtualFluid(provider, CDFluids.RED_GRAPE, "红葡萄汁");
-        addVirtualFluid(provider, CDFluids.JUNGLE_RED_GRAPE, "丛林红葡萄汁");
-        addVirtualFluid(provider, CDFluids.SAVANNA_RED_GRAPE, "热带草原红葡萄汁");
-        addVirtualFluid(provider, CDFluids.TAIGA_RED_GRAPE, "针叶林红葡萄汁");
-        addVirtualFluid(provider, CDFluids.WHITE_GRAPE, "白葡萄汁");
-        addVirtualFluid(provider, CDFluids.JUNGLE_WHITE_GRAPE, "丛林白葡萄汁");
-        addVirtualFluid(provider, CDFluids.SAVANNA_WHITE_GRAPE, "热带草原白葡萄汁");
-        addVirtualFluid(provider, CDFluids.TAIGA_WHITE_GRAPE, "针叶林白葡萄汁");
-        addVirtualFluid(provider, CDFluids.WARPED_GRAPE, "诡异葡萄汁");
-        addVirtualFluid(provider, CDFluids.CRIMSON_GRAPE, "绯红葡萄汁");
         //syrup
         addVirtualFluid(provider, CDFluids.BASE_SYRUP, "基础糖浆");
         addVirtualFluid(provider, CDFluids.STRAWBERRY_SYRUP, "草莓糖浆");
@@ -417,6 +419,18 @@ public class ChineseLangHandler {
         provider.add("death.attack." + CreateDelightCore.MODID + ".radiation", "%1$s因辐射而浑身溃烂");
         provider.add("death.attack." + CreateDelightCore.MODID + ".radiation.player", "%1$s因辐射而浑身溃烂");
         //jei
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.scroll", "卷轴升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue", "法术注入");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.orb", "装备升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring", "亲和之戒调谐");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.imbue_hint", "左槽放入支持法术注入的装备，右槽放入卷轴。");
+        provider.add("jei." + CreateDelightCore.MODID + ".arcane_anvil.ring_hint", "用对应的法术卷轴调谐亲和之戒。");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.repair", "修复");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.self", "同类修复");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.tome", "古卷升级");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.detail", "Shift + 左键查看此配方");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.planks", "木板");
+        provider.add("jei." + CreateDelightCore.MODID + ".anvil.stone", "石质工具材料");
         provider.add("jei." + CreateDelightCore.MODID + ".BlazeBurnerFluid", "烈焰人液体燃料配方");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsume", "消耗%smB");
         provider.add("jei." + CreateDelightCore.MODID + ".amountConsumeCool", "消耗%smB");

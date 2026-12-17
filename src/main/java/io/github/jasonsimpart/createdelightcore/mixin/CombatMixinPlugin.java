@@ -39,6 +39,77 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".bakeries.DoughCraftingRecipeQualityMixin")) {
+            return decide(mixinClassName, "bakeries") && decide(mixinClassName, "quality_food");
+        }
+        if (mixinClassName.endsWith(".refurbished_furniture.FreezerQualityMixin")) {
+            return decide(mixinClassName, "refurbished_furniture") && decide(mixinClassName, "quality_food");
+        }
+        if (mixinClassName.endsWith(".AbstractVillagerMixin") || mixinClassName.contains(".mixin.lightmanscurrency.")) {
+            return decide(mixinClassName, "lightmanscurrency");
+        }
+        if (mixinClassName.endsWith(".jei.ArcaneRecipeMixin")) {
+            return decide(mixinClassName, "jei") && decide(mixinClassName, "irons_spellbooks");
+        }
+        if (mixinClassName.contains(".mixin.jei.")) {
+            return decide(mixinClassName, "jei");
+        }
+        if (mixinClassName.contains(".mixin.ali.")) {
+            return decide(mixinClassName, "ali")
+                    && (!mixinClassName.contains(".ali.AliJei") || decide(mixinClassName, "jei"));
+        }
+        if (mixinClassName.contains(".mixin.creategearsandtavern.")) {
+            return decide(mixinClassName, "creategearsandtavern") && decide(mixinClassName, "jei")
+                    && (!mixinClassName.endsWith("CgtJeiSubtypeRegistrationMixin") || decide(mixinClassName, "quality_food_fluids"));
+        }
+        if (mixinClassName.endsWith(".quality_food.FoodEffectQualityMixin")) {
+            return decide(mixinClassName, "quality_food");
+        }
+        if (mixinClassName.contains(".mixin.northeastchinadelight.")) {
+            return decide(mixinClassName, "northeast_china_delight")
+                    && decide(mixinClassName, "quality_food_fluids");
+        }
+        if (mixinClassName.contains(".mixin.kaleidoscopeworldliquor.")) {
+            return decide(mixinClassName, "kaleidoscope_world_liquor");
+        }
+        if (mixinClassName.contains(".mixin.kaleidoscopetavern.")) {
+            if (!decide(mixinClassName, "kaleidoscope_tavern")) return false;
+            if (mixinClassName.endsWith(".UpsideDownEffectMixin") || mixinClassName.endsWith(".ZenithEffectMixin")
+                    || mixinClassName.endsWith(".ShriekAttackEffectMixin")) {
+                return true;
+            }
+            if (mixinClassName.endsWith("BarrelFluidJeiMixin")) return decide(mixinClassName, "jei");
+            if (mixinClassName.endsWith("BarrelPourInteractionMixin") || mixinClassName.endsWith("BarrelPourTransferMixin")) {
+                return decide(mixinClassName, "create");
+            }
+            return decide(mixinClassName, "quality_food")
+                    && decide(mixinClassName, "quality_food_fluids")
+                    && (!mixinClassName.endsWith("BarrelJadeMixin") || decide(mixinClassName, "jade"))
+                    && (!mixinClassName.endsWith("FixedBarrelJeiMixin") || decide(mixinClassName, "jei"))
+                    && ((!mixinClassName.endsWith("DrinkFluidNameMixin")
+                            && !mixinClassName.endsWith("DrinkFluidConversionsMixin")
+                            && !mixinClassName.contains(".CgtBarrel"))
+                        || decide(mixinClassName, "creategearsandtavern"));
+        }
+        if (mixinClassName.contains(".mixin.youkaishomecoming.")) {
+            return decide(mixinClassName, "youkaishomecoming") && decide(mixinClassName, "quality_food_fluids");
+        }
+        if (mixinClassName.contains(".mixin.dungeonsdelight.")) {
+            return decide(mixinClassName, "dungeonsdelight") && decide(mixinClassName, "quality_food_fluids")
+                    && (!mixinClassName.endsWith("MonsterPotWortJeiMixin") || decide(mixinClassName, "jei"));
+        }
+        if (mixinClassName.contains(".mixin.farmersspell.")) {
+            return decide(mixinClassName, "farmers_spell") && decide(mixinClassName, "quality_food_fluids");
+        }
+        if (mixinClassName.endsWith(".ironsspellbooks.FireAleContainerMixin")) {
+            return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "brewinandchewin");
+        }
+        if (mixinClassName.endsWith(".ironsspellbooks.FireAleEffectMixin")) {
+            return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "quality_food");
+        }
+        if (mixinClassName.contains(".mixin.ironsspellbooks.")) {
+            return decide(mixinClassName, "irons_spellbooks") && decide(mixinClassName, "quality_food_fluids");
+        }
         if (mixinClassName.contains(".quark.")) {
             return decide(mixinClassName, "quark") && decide(mixinClassName, "quality_food");
         }
