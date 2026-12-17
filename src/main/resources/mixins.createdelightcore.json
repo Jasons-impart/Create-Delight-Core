@@ -184,6 +184,7 @@
     "ratatouille.ThresherBlockEntityMixin",
     "refurbished_furniture.FryingPanBlockEntityMixin",
     "refurbished_furniture.StoveBlockEntityMixin",
+    "refurbished_furniture.FreezerQualityMixin",
     "solapplepie.BenefitsHandlerMixin",
     "sophisticatedbackpacks.AdvancedFeedingUpgradeMixin",
     "sophisticatedbackpacks.RefillUpgradeWrapperMixin",
