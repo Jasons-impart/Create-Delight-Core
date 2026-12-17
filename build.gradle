@@ -520,6 +520,14 @@ tasks.register('extendedAeStartupTest', JavaExec) {
     mainClass = 'io.github.jasonsimpart.createdelightcore.util.ExtendedAePackageInitializationTest'
 }
 
+tasks.register('baldEagleChunkTicketsTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests bald-eagle falconry 3x3 ticket geometry without starting Minecraft.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.jasonsimpart.createdelightcore.compat.alexsmobs.BaldEagleChunkTicketsTest'
+}
+
 tasks.register('villagerTradeRegressionTest', JavaExec) {
     group = 'verification'
     description = 'Tests villager offers, trade titles, and ALI trade fallback.'
@@ -563,4 +571,5 @@ tasks.register('verifyMixinRefmap') {
 
 tasks.named('check').configure {
     dependsOn tasks.named('extendedAeStartupTest'), tasks.named('villagerTradeRegressionTest'), tasks.named('verifyMixinRefmap')
+    dependsOn tasks.named('baldEagleChunkTicketsTest')
 }

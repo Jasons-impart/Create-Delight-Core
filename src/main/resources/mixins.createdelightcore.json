@@ -61,6 +61,7 @@
     "eclipticseason.SmartHumidityHygrometerMixin",
     "eclipticseason.SmartHumidityReadingMixin",
     "alexsmobs.WarpedToadPredationDamageMixin",
+    "alexsmobs.BaldEagleChunkTicketMixin",
     "AbstractVillagerMixin",
     "lightmanscurrency.MerchantMenuMixin",
     "lightmanscurrency.MerchantOfferMixin",
