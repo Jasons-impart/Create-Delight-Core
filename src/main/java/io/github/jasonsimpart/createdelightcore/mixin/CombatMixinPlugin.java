@@ -42,6 +42,12 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".AbstractVillagerMixin") || mixinClassName.contains(".mixin.lightmanscurrency.")) {
             return decide(mixinClassName, "lightmanscurrency");
         }
+        if (mixinClassName.endsWith(".jei.ArcaneRecipeMixin")) {
+            return decide(mixinClassName, "jei") && decide(mixinClassName, "irons_spellbooks");
+        }
+        if (mixinClassName.contains(".mixin.jei.")) {
+            return decide(mixinClassName, "jei");
+        }
         if (mixinClassName.contains(".mixin.ali.")) {
             return decide(mixinClassName, "ali")
                     && (!mixinClassName.contains(".ali.AliJei") || decide(mixinClassName, "jei"));

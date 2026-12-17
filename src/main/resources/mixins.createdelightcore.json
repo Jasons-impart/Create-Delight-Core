@@ -198,6 +198,12 @@
     "fluidlogistics.CopperBasinQualityMixin"
   ],
   "client": [
+    "jei.AnvilRecipeMixin",
+    "jei.ArcaneRecipeMixin",
+    "jei.FocusedRecipesMixin",
+    "jei.RecipeGuiLogicMixin",
+    "jei.RecipesGuiAccessor",
+    "jei.RecipeGuiLayoutsAccessor",
     "lightmanscurrency.MerchantScreenMixin",
     "ali.AliGenericUtilsMixin",
     "ali.AliJeiBaseLootMixin",
