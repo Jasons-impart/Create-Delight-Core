@@ -40,6 +40,7 @@ public final class ClientModEvents {
         DisabledCreativeTabsClient.register();
         ChainCasingInput.register();
         NeoForge.EVENT_BUS.addListener(MigrationTooltips::append);
+        NeoForge.EVENT_BUS.addListener(GateOfEternalColdTooltips::append);
         NeoForge.EVENT_BUS.addListener(PackItemTooltips::append);
         NeoForge.EVENT_BUS.addListener(PackInputHints::tick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) ->
