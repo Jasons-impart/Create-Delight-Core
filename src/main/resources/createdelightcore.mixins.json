@@ -51,6 +51,7 @@
     "create.CTSpriteShifterMixin",
     "create.CreateRecipeCategoryMixin",
     "create.EmptyingOutputLimitMixin",
+    "create.ItemApplicationOutputLimitMixin",
     "create.ContraptionActorMixin",
     "create.ItemDrainOutputsMixin",
     "create.ItemDrainBlockOutputsMixin",
