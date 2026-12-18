@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlockEntity;
 
 public class QualityHarvestControllerBlockEntity extends BlockEntity {
     public static final int CAPACITY = 512;

@@ -18,6 +18,9 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import de.cadentem.quality_food.core.codecs.Quality;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlockEntity;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestAutomationContext;
 
 public final class QualityHarvestAutomationContext {
     private static final ThreadLocal<HarvestData> CURRENT = new ThreadLocal<>();
@@ -85,8 +88,31 @@ public final class QualityHarvestAutomationContext {
 
     public static @Nullable HarvestData push(MovementContext context, BlockPos pos, BlockState state) {
         HarvestData previous = CURRENT.get();
-        CURRENT.set(new HarvestData(context));
+        CURRENT.set(new HarvestData(context, pos, state));
         return previous;
+    }
+
+    /**
+     * 自动化收割产物的品质结算入口。
+     * <p>
+     * 上下文未激活（没有校准器 / 没有生命质）时原样保留；激活时按档位上限和倍率掷一次品质。
+     */
+    public static void applyQuality(ItemStack stack) {
+        HarvestData data = CURRENT.get();
+        if (data == null || stack.isEmpty() || !data.isActive()) {
+            return;
+        }
+        Settings settings = data.settings();
+        if (settings == null || settings.maxQuality() <= 0) {
+            return;
+        }
+        if (data.level().random.nextDouble() > settings.multiplier()) {
+            return;
+        }
+        Quality quality = Quality.getRandom(stack, settings.maxQuality());
+        if (quality != null) {
+            de.cadentem.quality_food.util.QualityUtils.applyQuality(stack, quality);
+        }
     }
 
     public static void pop(@Nullable HarvestData previous) {
@@ -102,12 +128,25 @@ public final class QualityHarvestAutomationContext {
 
     public static final class HarvestData {
         private final MovementContext context;
+        private final BlockPos pos;
+        private final BlockState state;
         private boolean consumptionTried;
         private boolean active;
         private Settings settings;
 
-        private HarvestData(MovementContext context) {
+        private HarvestData(MovementContext context, BlockPos pos, BlockState state) {
             this.context = context;
+            this.pos = pos;
+            this.state = state;
+        }
+
+        /** 本次自动化收割的方块坐标与方块状态。 */
+        public BlockPos pos() {
+            return pos;
+        }
+
+        public BlockState state() {
+            return state;
         }
 
         public Level level() {

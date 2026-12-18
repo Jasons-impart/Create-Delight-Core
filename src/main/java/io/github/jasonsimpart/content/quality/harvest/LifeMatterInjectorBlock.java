@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlockEntity;
 
 public class LifeMatterInjectorBlock extends DirectionalBlock implements IBE<LifeMatterInjectorBlockEntity>, IWrenchable {
     public static final com.mojang.serialization.MapCodec<LifeMatterInjectorBlock> CODEC = simpleCodec(LifeMatterInjectorBlock::new);
