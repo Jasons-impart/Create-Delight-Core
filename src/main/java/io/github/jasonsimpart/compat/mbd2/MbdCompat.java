@@ -35,9 +35,11 @@ public final class MbdCompat {
             "assembly_line", "assembly_import_hatch", "assemble_import_bus",
             "big_centrifuge", "centrifuge_rotor", "steel_import_bus", "steel_export_bus",
             "fission_reactor", "fission_fuel_assembly", "fission_reactor_controller",
-            "dryer", "mechanic_grinding_wheel", "contract_executor", "electrolyzer", "greenhouse_builder",
+            "mechanic_grinding_wheel", "contract_executor", "electrolyzer", "greenhouse_builder",
             "mechanical_craft_encoder", "mortar", "order_deliverer", "order_generator", "quality_destroyer",
-            "sell_bin", "small_centrifugation", "sprinkler"
+            "sell_bin", "small_centrifugation"
+            // 注意：不要再把 "sprinkler"、"dryer" 放进这里——这两个 id 已被 ModBlocks 的湿控方块占用，
+            // MBD2 会按机器 id 注册同名方块，重复注册会直接把 RegisterEvent 打炸（duplicate key）。
     };
 
     private MbdCompat() {}

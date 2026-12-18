@@ -1,16 +1,19 @@
+// Forked from Create's AnimatedBlazeBurner.java in order to avoid being mixined by More Create Burners
 package io.github.jasonsimpart.compat.jei.utils;
 
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.AllSpriteShifts;
-import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SpriteShiftEntry;
+import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
@@ -19,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 
 public class AnimatedBlazeBurner extends AnimatedKinetics {
+
     private HeatLevel heatLevel;
 
     public AnimatedBlazeBurner withHeat(HeatLevel heatLevel) {
@@ -27,33 +31,27 @@ public class AnimatedBlazeBurner extends AnimatedKinetics {
     }
 
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(xOffset, yOffset, 200);
-        pose.mulPose(Axis.XP.rotationDegrees(-15.5f));
-        pose.mulPose(Axis.YP.rotationDegrees(22.5f));
-        int scale = 23;
+        PoseStack matrixStack = graphics.pose();
+        matrixStack.pushPose();
+        matrixStack.translate(xOffset, yOffset, 200);
+        matrixStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
+        matrixStack.mulPose(Axis.YP.rotationDegrees(22.5f));
 
+        int scale = 23;
         float offset = (Mth.sin(AnimationTickHolder.getRenderTime() / 16f) + 0.5f) / 16f;
 
         blockElement(AllBlocks.BLAZE_BURNER.getDefaultState()).atLocal(0, 1.65, 0)
-                .scale(scale)
-                .render(graphics);
+            .scale(scale)
+            .render(graphics);
 
         PartialModel blaze = heatLevel == HeatLevel.SEETHING ? AllPartialModels.BLAZE_SUPER : AllPartialModels.BLAZE_ACTIVE;
         PartialModel rods2 = heatLevel == HeatLevel.SEETHING ? AllPartialModels.BLAZE_BURNER_SUPER_RODS_2 : AllPartialModels.BLAZE_BURNER_RODS_2;
 
-        blockElement(blaze).atLocal(1, 1.8, 1)
-                .rotate(0, 180, 0)
-                .scale(scale)
-                .render(graphics);
-        blockElement(rods2).atLocal(1, 1.7 + offset, 1)
-                .rotate(0, 180, 0)
-                .scale(scale)
-                .render(graphics);
+        blockElement(blaze).atLocal(1, 1.8, 1).rotate(0, 180, 0).scale(scale).render(graphics);
+        blockElement(rods2).atLocal(1, 1.7 + offset, 1).rotate(0, 180, 0).scale(scale).render(graphics);
 
-        pose.scale(scale, -scale, scale);
-        pose.translate(0, -1.8, 0);
+        matrixStack.scale(scale, -scale, scale);
+        matrixStack.translate(0, -1.8, 0);
 
         SpriteShiftEntry spriteShift = heatLevel == HeatLevel.SEETHING ? AllSpriteShifts.SUPER_BURNER_FLAME : AllSpriteShifts.BURNER_FLAME;
         float spriteWidth = spriteShift.getTarget().getU1() - spriteShift.getTarget().getU0();
@@ -61,19 +59,18 @@ public class AnimatedBlazeBurner extends AnimatedKinetics {
 
         float time = AnimationTickHolder.getRenderTime(Minecraft.getInstance().level);
         float speed = 1 / 32f + 1 / 64f * heatLevel.ordinal();
-
         double vScroll = speed * time;
         vScroll = vScroll - Math.floor(vScroll);
         vScroll = vScroll * spriteHeight / 2;
-
         double uScroll = speed * time / 2;
         uScroll = uScroll - Math.floor(uScroll);
         uScroll = uScroll * spriteWidth / 2;
 
+        VertexConsumer vb = graphics.bufferSource().getBuffer(RenderType.cutoutMipped());
         CachedBuffers.partial(AllPartialModels.BLAZE_BURNER_FLAME, Blocks.AIR.defaultBlockState())
-                .shiftUVScrolling(spriteShift, (float) uScroll, (float) vScroll)
-                .light(LightTexture.FULL_BRIGHT)
-                .renderInto(pose, graphics.bufferSource().getBuffer(RenderType.cutoutMipped()));
-        pose.popPose();
+            .shiftUVScrolling(spriteShift, (float) uScroll, (float) vScroll)
+            .light(LightTexture.FULL_BRIGHT)
+            .renderInto(matrixStack, vb);
+        matrixStack.popPose();
     }
 }

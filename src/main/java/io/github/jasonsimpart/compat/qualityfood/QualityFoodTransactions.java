@@ -40,6 +40,7 @@ import io.github.jasonsimpart.compat.qualityfood.QualityFoodCurrencyCompat.Absor
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodPending.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodJournal.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodPendingStore.*;
+import de.cadentem.quality_food.core.codecs.Quality;
 
 final class QualityFoodTransactions {
     private QualityFoodTransactions() {
