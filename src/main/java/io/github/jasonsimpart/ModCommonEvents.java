@@ -1,6 +1,8 @@
 package io.github.jasonsimpart;
 
 import io.github.jasonsimpart.compat.alexscaves.AlexCavesDimensionSpawnGuardEvents;
+import io.github.jasonsimpart.compat.alexscaves.BeholderEyeChunkReleaser;
+import io.github.jasonsimpart.compat.alexsmobs.BaldEagleChunkTickets;
 import io.github.jasonsimpart.compat.iceandfire.DragonBloodCollectionCompat;
 import io.github.jasonsimpart.compat.iceandfire.IceAndFireDimensionSpawnGuard;
 import io.github.jasonsimpart.compat.tacz.TaczEnergyReloadCompat;
@@ -14,6 +16,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -22,8 +25,11 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.Optional;
 import java.util.Set;
@@ -48,6 +54,9 @@ public final class ModCommonEvents {
         modEventBus.addListener(ModCommonEvents::modifyDefaultComponents);
         NeoForge.EVENT_BUS.addListener(ModCommonEvents::igniteAfterEatingBlazeCake);
         NeoForge.EVENT_BUS.addListener(ModCommonEvents::protectBuddingQuartz);
+        NeoForge.EVENT_BUS.addListener(ModCommonEvents::releaseChunkTicketsOnEntityLeaveLevel);
+        NeoForge.EVENT_BUS.addListener(ModCommonEvents::releaseChunkTicketsOnLevelUnload);
+        NeoForge.EVENT_BUS.addListener(ModCommonEvents::clearChunkTicketsOnServerStopped);
         NeoForge.EVENT_BUS.addListener(AlexCavesDimensionSpawnGuardEvents::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(AlexCavesDimensionSpawnGuardEvents::onMobPositionCheck);
         NeoForge.EVENT_BUS.addListener(DropReportEvents::onServerTick);
@@ -140,6 +149,25 @@ public final class ModCommonEvents {
 
         event.getPlayer().sendSystemMessage(Component.translatable(BUDDING_QUARTZ_MESSAGE));
         event.setCanceled(true);
+    }
+
+    private static void releaseChunkTicketsOnEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            BaldEagleChunkTickets.release(serverLevel, event.getEntity().getUUID());
+            if (event.getEntity() instanceof BeholderEyeChunkReleaser releaser) {
+                releaser.createdelightcore$releaseForcedChunks(serverLevel);
+            }
+        }
+    }
+
+    private static void releaseChunkTicketsOnLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            BaldEagleChunkTickets.clearDimension(serverLevel.dimension());
+        }
+    }
+
+    private static void clearChunkTicketsOnServerStopped(ServerStoppedEvent event) {
+        BaldEagleChunkTickets.clear();
     }
 
     private static FoodProperties blazeCakeFood() {
