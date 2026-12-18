@@ -25,7 +25,9 @@ final class PackTooltipResourcesTest {
             "tooltip.createdelightcore.pack.multi_fluid_tank",
             "tooltip.createdelightcore.pack.cave_map",
             "tooltip.createdelightcore.pack.shattered_dimensional_carver",
-            "tooltip.createdelightcore.pack.magnetic_flux_density");
+            "tooltip.createdelightcore.pack.magnetic_flux_density",
+            "message.createdelightcore.gate_of_eternal_cold.mars_only",
+            "tooltip.createdelightcore.gate_of_eternal_cold.mars_only");
     private static final Set<String> VALID_MODES = Set.of("shift", "ctrl");
 
     static void run() {
