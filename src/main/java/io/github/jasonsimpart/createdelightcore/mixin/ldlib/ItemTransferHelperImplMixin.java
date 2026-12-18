@@ -1,8 +1,14 @@
 package io.github.jasonsimpart.createdelightcore.mixin.ldlib;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import com.lowdragmc.lowdraglib.misc.ItemStackTransfer;
 import com.lowdragmc.lowdraglib.side.item.IItemTransfer;
 import com.lowdragmc.lowdraglib.side.item.forge.ItemTransferHelperImpl;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
+import io.github.jasonsimpart.createdelightcore.compat.ldlib.DistinctSimulation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
@@ -17,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.Nullable;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -24,11 +31,26 @@ import java.util.function.Predicate;
  * 会丢掉真实 insertItem 的余量。过滤器使模拟能进 64、实际只能进 8 时
  * 会吞掉剩余物品（官网反馈 9SSZBK，典型为合金电炉锻造钢输入总线 AutoIO）。
  *
- * 本 mixin 不改模拟阶段；真实插入后先把余量退回源槽，再尝试源容器其余槽，
+ * 独占库存的批量模拟每种物品只计算一个槽。真实插入后先把余量退回源槽，再尝试源容器其余槽，
  * maxAmount 只减去目标实际接受的数量。源仍拒收时由服务端掉落并记录位置。
  */
 @Mixin(ItemTransferHelperImpl.class)
 public abstract class ItemTransferHelperImplMixin {
+    @WrapOperation(method = {
+            "insertItem(Lcom/lowdragmc/lowdraglib/side/item/IItemTransfer;Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/item/ItemStack;",
+            "insertToEmpty(Lcom/lowdragmc/lowdraglib/side/item/IItemTransfer;Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/item/ItemStack;"
+    }, require = 3, remap = false,
+            at = @At(value = "INVOKE", target = "Lcom/lowdragmc/lowdraglib/side/item/IItemTransfer;insertItem(ILnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/item/ItemStack;"))
+    private static ItemStack createdelightcore$countOnce(IItemTransfer target, int slot, ItemStack stack,
+            boolean simulate, boolean notifyChanges, Operation<ItemStack> original,
+            @Share("used") LocalRef<Set<ItemStackTransfer>> used) {
+        ItemStack rest = original.call(target, slot, stack, simulate, notifyChanges);
+        if (simulate && rest.getCount() < stack.getCount() && !DistinctSimulation.claim(target, slot, used)) {
+            return stack;
+        }
+        return rest;
+    }
+
     @Inject(
             method = "exportToTarget",
             require = 1,
