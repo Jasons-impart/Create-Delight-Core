@@ -93,6 +93,7 @@
     "collectorsreap.FruitBushBlockQualityMixin",
     "collectorsreap.TallBushCropBlockQualityMixin",
     "constructionwand.WandUtilMixin",
+    "createdragonsplus.RuntimePackResourcesMixin",
     "create.AnimatedSpoutMixin",
     "create.BasinRecipeMixin",
     "create.CoolerHeatConditionMixin",
