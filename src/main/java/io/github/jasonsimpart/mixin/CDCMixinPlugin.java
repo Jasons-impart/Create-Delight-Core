@@ -48,6 +48,7 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(MIXIN_ROOT + "northstar.", ModIds.NORTHSTAR),
             Rule.forPackage(MIXIN_ROOT + "quark.", ModIds.QUARK),
             Rule.forPackage(MIXIN_ROOT + "vintageimprovements.", ModIds.VINTAGE_IMPROVEMENTS),
+            Rule.forPackage(MIXIN_ROOT + "gateways.", ModIds.GATEWAYS),
             Rule.forPackage(MIXIN_ROOT + "waystones.", ModIds.WAYSTONES, ModIds.LIGHTMANS_CURRENCY),
             Rule.forClass(XAERO_PACKAGE + "PatreonMixin", ModIds.XAEROLIB),
             Rule.forClass(XAERO_PACKAGE + "MinimapInternetMixin", ModIds.XAERO_MINIMAP),

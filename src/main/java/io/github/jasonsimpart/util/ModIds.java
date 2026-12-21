@@ -22,6 +22,7 @@ public final class ModIds {
     public static final String EXTENDED_AE = "extendedae";
     public static final String FRUITS_DELIGHT = "fruitsdelight";
     public static final String FTB_RANKS = "ftbranks";
+    public static final String GATEWAYS = "gateways";
     public static final String ICE_AND_FIRE = "iceandfire";
     public static final String IMPROVED_MOBS = "improvedmobs";
     public static final String JADE = "jade";
