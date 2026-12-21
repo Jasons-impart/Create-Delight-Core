@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import io.github.jasonsimpart.content.quality.harvest.QualityHarvestControllerBlockEntity;
 
 public class LifeMatterInjectorBlockEntity extends SmartBlockEntity {
     public static final int INPUT_SLOT = 0;
