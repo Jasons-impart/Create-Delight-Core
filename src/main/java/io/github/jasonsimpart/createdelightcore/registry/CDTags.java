@@ -148,6 +148,8 @@ public class CDTags {
         QUALITY_HARVEST_CALIBRATORS_TIER_1(NameSpace.MOD, "quality_harvest_calibrators/tier_1"),
         QUALITY_HARVEST_CALIBRATORS_TIER_2(NameSpace.MOD, "quality_harvest_calibrators/tier_2"),
         QUALITY_HARVEST_CALIBRATORS_TIER_3(NameSpace.MOD, "quality_harvest_calibrators/tier_3"),
+        SNOWMAN_COOLER_FUEL_REGULAR(NameSpace.MOD, "snowman_cooler_fuel/regular", false, false),
+        SNOWMAN_COOLER_FUEL_SPECIAL(NameSpace.MOD, "snowman_cooler_fuel/special", false, false),
 
         ;
 

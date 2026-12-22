@@ -10,6 +10,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
+import io.github.jasonsimpart.createdelightcore.registry.CDTags;
 import io.github.jasonsimpart.createdelightcore.util.GoggleTooltipStyle;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -264,10 +265,10 @@ public class SnowmanCoolerBlockEntity extends SmartBlockEntity implements IHaveG
 		FuelType newFuel = FuelType.NONE;
 		int newBurnTime = 0;
 
-		if (itemStack.is(SnowmanCoolerFuelManager.SPECIAL_ITEMS)) {
+		if (itemStack.is(CDTags.AllItemTags.SNOWMAN_COOLER_FUEL_SPECIAL.tag)) {
 			newBurnTime = 3200;
 			newFuel = FuelType.SPECIAL;
-		} else if (itemStack.is(SnowmanCoolerFuelManager.REGULAR_ITEMS)) {
+		} else if (itemStack.is(CDTags.AllItemTags.SNOWMAN_COOLER_FUEL_REGULAR.tag)) {
 			newBurnTime = 1600;
 			newFuel = FuelType.NORMAL;
 		}

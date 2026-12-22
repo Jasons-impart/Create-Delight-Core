@@ -4,14 +4,17 @@ import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
 import io.github.jasonsimpart.createdelightcore.compat.createliquidfuel.BlazeBurnerFuels;
 import io.github.jasonsimpart.createdelightcore.content.cooler.SnowmanCoolerFuelManager;
 import net.minecraftforge.fml.ModList;
+import io.github.jasonsimpart.createdelightcore.util.DatapackJsonValidation;
 import io.github.jasonsimpart.createdelightcore.util.Triplet;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class SyncFuelMapsPacket {
@@ -67,28 +70,38 @@ public class SyncFuelMapsPacket {
         return new SyncFuelMapsPacket(burnerData, coolerData);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            ClientFuelCache.COOLER_MAP.clear();
-            coolerData.forEach((id, fuel) -> {
-                Fluid fluid = ForgeRegistries.FLUIDS.getValue(id);
-                if (fluid != null) {
-                    ClientFuelCache.COOLER_MAP.put(fluid, fuel);
-                }
-            });
-            ClientFuelCache.BURNER_MAP.clear();
-            burnerData.forEach((rl, triplet) -> {
-                Fluid fluid = ForgeRegistries.FLUIDS.getValue(rl);
-                if (fluid != null) {
-                    ClientFuelCache.BURNER_MAP.put(fluid, triplet);
-                }
-            });
-
-            // Notify JEI (if loaded and initialized) to add the freshly synced fuel recipes
-            if (ClientFuelCache.onUpdate != null) {
-                ClientFuelCache.onUpdate.run();
+    public static void applyToClientCache(Map<ResourceLocation, Triplet<Integer, Boolean, Integer>> coolerData,
+                                          Map<ResourceLocation, Triplet<Integer, Boolean, Integer>> burnerData,
+                                          Function<ResourceLocation, Fluid> fluidLookup,
+                                          Fluid emptyFluid) {
+        ClientFuelCache.COOLER_MAP.clear();
+        coolerData.forEach((id, fuel) -> {
+            Fluid fluid = DatapackJsonValidation.resolveRegistered(fluidLookup, id, emptyFluid);
+            if (fluid != null) {
+                ClientFuelCache.COOLER_MAP.put(fluid, fuel);
             }
         });
+        ClientFuelCache.BURNER_MAP.clear();
+        burnerData.forEach((rl, triplet) -> {
+            Fluid fluid = DatapackJsonValidation.resolveRegistered(fluidLookup, rl, emptyFluid);
+            if (fluid != null) {
+                ClientFuelCache.BURNER_MAP.put(fluid, triplet);
+            }
+        });
+
+        // Notify JEI (if loaded and initialized) to add the freshly synced fuel recipes
+        if (ClientFuelCache.onUpdate != null) {
+            ClientFuelCache.onUpdate.run();
+        }
+    }
+
+    public void handle(Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> applyToClientCache(
+                coolerData,
+                burnerData,
+                ForgeRegistries.FLUIDS::getValue,
+                Fluids.EMPTY
+        ));
         ctx.get().setPacketHandled(true);
     }
 }

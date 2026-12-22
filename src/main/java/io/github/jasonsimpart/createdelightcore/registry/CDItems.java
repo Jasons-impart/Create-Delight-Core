@@ -36,7 +36,7 @@ public class CDItems {
                     .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 2), 1)
                     .effect(() -> new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 2), 1).build()))
             .tag(com.simibubi.create.AllTags.AllItemTags.UPRIGHT_ON_BELT.tag,
-                    io.github.jasonsimpart.createdelightcore.content.cooler.SnowmanCoolerFuelManager.SPECIAL_ITEMS)
+                    CDTags.AllItemTags.SNOWMAN_COOLER_FUEL_SPECIAL.tag)
             .tab(MISC_TAB).register();
     // food
     public static final ItemEntry<Item> UNFRIED_SHRIMP = simpleRawFood("unfried_shrimp", 4, 0.3f);
