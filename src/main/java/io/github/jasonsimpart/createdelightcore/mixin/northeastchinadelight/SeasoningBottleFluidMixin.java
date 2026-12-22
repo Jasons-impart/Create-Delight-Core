@@ -8,7 +8,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;

@@ -14,6 +14,8 @@ import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.Tavern
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelBatch;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelFluidOutput;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernQuality;
+import io.github.jasonsimpart.createdelightcore.content.fluid.FixedItemFluidHandler;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -65,6 +67,8 @@ public class TavernFluidOutputGameTests {
                 ItemFluidContainers.registerIfPresent("youkaishomecoming:mead", "youkaishomecoming:mead", 250, GLASS);
                 // Fixed container registered without Tavern barrel eligibility (use cookie to avoid colliding with TavernBarrelPourGameTests' apple).
                 ItemFluidContainers.register("minecraft:cookie", CIDER_FLUID, 250, GLASS);
+                // Legacy facade registration shares the canonical content.fluid registry without granting barrel eligibility.
+                io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.register("minecraft:pumpkin_pie", CIDER_FLUID, 250, GLASS);
                 TavernBarrelFluidOutput.allowFixedOutput(CIDER_ITEM);
                 TavernBarrelFluidOutput.allowFixedOutput("minecraft:carrot");
                 TavernBarrelFluidOutput.allowFixedOutput("minecraft:golden_carrot");
@@ -252,6 +256,43 @@ public class TavernFluidOutputGameTests {
                             && TavernBarrelFluidOutput.select(recipe, nativeWine, Ingredient.of(ModItems.EMPTY_BOTTLE.get()), 3) != null,
                     "CGT native drinks continue to use CGT fluid output without fixed allowlist registration");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void legacyCompatFacadeSharesCanonicalFixedFluidContainerRegistry(GameTestHelper helper) {
+        var pie = new ItemStack(Items.PUMPKIN_PIE);
+        var canonicalRule = ItemFluidContainers.find(pie);
+        var legacyRule = io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.find(pie);
+        helper.assertTrue(canonicalRule != null && canonicalRule == legacyRule
+                        && canonicalRule.fluid() == ciderFluid() && canonicalRule.amount() == 250
+                        && canonicalRule.emptyContainer() == Items.GLASS_BOTTLE,
+                "Legacy facade and canonical ItemFluidContainers share the exact same Rule");
+        CompoundTag before = pie.save(new CompoundTag());
+        var handler = pie.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+        helper.assertTrue(handler.getClass() == FixedItemFluidHandler.class
+                        && handler.fill(new FluidStack(ciderFluid(), 250), FluidAction.EXECUTE) == 0
+                        && handler.drain(249, FluidAction.EXECUTE).isEmpty()
+                        && handler.drain(250, FluidAction.SIMULATE).getAmount() == 250
+                        && pie.save(new CompoundTag()).equals(before),
+                "Legacy facade registration uses whole-serving drain-only FixedItemFluidHandler");
+        helper.assertTrue(handler.drain(250, FluidAction.EXECUTE).getAmount() == 250
+                        && handler.getContainer().is(Items.GLASS_BOTTLE)
+                        && handler.drain(250, FluidAction.EXECUTE).isEmpty(),
+                "Draining executes once and returns a single empty container");
+        helper.assertTrue(!TavernBarrelFluidOutput.isFixedOutputAllowed(Items.PUMPKIN_PIE)
+                        && TavernBarrelFluidOutput.select(id("createdelight:test/legacy_facade"),
+                                new ItemStack(Items.PUMPKIN_PIE, 4), Ingredient.of(Items.GLASS_BOTTLE), 3) == null,
+                "Legacy facade registration alone does not grant Tavern barrel output eligibility");
+        // Frozen idempotent re-registration succeeds; new item via legacy facade fails with IllegalStateException.
+        io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.register("minecraft:pumpkin_pie", CIDER_FLUID, 250, GLASS);
+        boolean closedRejected = false;
+        try {
+            io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.register("minecraft:cake", CIDER_FLUID, 250, GLASS);
+        } catch (IllegalStateException expected) {
+            closedRejected = true;
+        }
+        helper.assertTrue(closedRejected, "Legacy facade rejects new registrations after freeze");
         helper.succeed();
     }
 
