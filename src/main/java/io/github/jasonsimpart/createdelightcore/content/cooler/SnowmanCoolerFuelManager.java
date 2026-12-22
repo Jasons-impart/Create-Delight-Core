@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
+import io.github.jasonsimpart.createdelightcore.util.DatapackJsonValidation;
 import io.github.jasonsimpart.createdelightcore.util.Triplet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -19,12 +20,17 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /** Native cooler fuels; no Create Liquid Fuel or Fluid Logistics classes are loaded here. */
 public final class SnowmanCoolerFuelManager extends SimpleJsonResourceReloadListener {
     public static final int TANK_CAPACITY = 1000;
+    private static final String INVALID_FUEL_MESSAGE =
+            "burnTime must be positive; amountConsumedPerTick must be 1.." + TANK_CAPACITY;
     public static final SnowmanCoolerFuelManager INSTANCE = new SnowmanCoolerFuelManager();
     public static final TagKey<Item> REGULAR_ITEMS = ItemTags.create(CreateDelightCore.id("snowman_cooler_fuel/regular"));
     public static final TagKey<Item> SPECIAL_ITEMS = ItemTags.create(CreateDelightCore.id("snowman_cooler_fuel/special"));
@@ -32,8 +38,8 @@ public final class SnowmanCoolerFuelManager extends SimpleJsonResourceReloadList
 
     public record Fuel(int burnTime, boolean freezing, int amountConsumedPerTick) {
         public Fuel {
-            if (burnTime <= 0 || amountConsumedPerTick <= 0 || amountConsumedPerTick > TANK_CAPACITY)
-                throw new JsonParseException("burnTime must be positive; amountConsumedPerTick must be 1.." + TANK_CAPACITY);
+            DatapackJsonValidation.requirePositiveInt(burnTime, INVALID_FUEL_MESSAGE);
+            DatapackJsonValidation.requireIntInRange(amountConsumedPerTick, 1, TANK_CAPACITY, INVALID_FUEL_MESSAGE);
         }
     }
 
@@ -43,22 +49,49 @@ public final class SnowmanCoolerFuelManager extends SimpleJsonResourceReloadList
 
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> entries, ResourceManager manager, ProfilerFiller profiler) {
+        fuels = loadFuels(
+                entries,
+                ForgeRegistries.FLUIDS::getValue,
+                Fluids.EMPTY,
+                (entryKey, fluidId) -> CreateDelightCore.LOGGER.warn("Skipping cooler fuel {}: unknown fluid {}", entryKey, fluidId),
+                (entryKey, ex) -> CreateDelightCore.LOGGER.error("Invalid snowman cooler fuel {}", entryKey, ex),
+                (entryKey, fluidId) -> CreateDelightCore.LOGGER.debug("Overriding cooler fuel for {} with {}", fluidId, entryKey)
+        );
+    }
+
+    static Map<Fluid, Fuel> loadFuels(Map<ResourceLocation, JsonElement> entries,
+                                      Function<ResourceLocation, Fluid> fluidLookup,
+                                      @Nullable Fluid emptyFluid,
+                                      BiConsumer<ResourceLocation, ResourceLocation> onUnknownFluid,
+                                      BiConsumer<ResourceLocation, RuntimeException> onInvalidEntry) {
+        return loadFuels(entries, fluidLookup, emptyFluid, onUnknownFluid, onInvalidEntry, null);
+    }
+
+    static Map<Fluid, Fuel> loadFuels(Map<ResourceLocation, JsonElement> entries,
+                                      Function<ResourceLocation, Fluid> fluidLookup,
+                                      @Nullable Fluid emptyFluid,
+                                      BiConsumer<ResourceLocation, ResourceLocation> onUnknownFluid,
+                                      BiConsumer<ResourceLocation, RuntimeException> onInvalidEntry,
+                                      @Nullable BiConsumer<ResourceLocation, ResourceLocation> onDuplicate) {
         Map<Fluid, Fuel> next = new HashMap<>();
+        // Preserve ResourceLocation.compareTo order (path before namespace) for deterministic overrides.
         entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             try {
-                JsonObject json = entry.getValue().getAsJsonObject();
-                ResourceLocation id = ResourceLocation.parse(GsonHelper.getAsString(json, "fluid"));
-                Fluid fluid = ForgeRegistries.FLUIDS.getValue(id);
-                if (fluid == null || fluid == Fluids.EMPTY) {
-                    CreateDelightCore.LOGGER.warn("Skipping cooler fuel {}: unknown fluid {}", entry.getKey(), id);
+                JsonObject json = DatapackJsonValidation.requireJsonObject(entry.getValue(), entry.getKey().toString());
+                ResourceLocation id = DatapackJsonValidation.requireResourceLocation(json, "fluid");
+                Fluid fluid = DatapackJsonValidation.resolveRegistered(fluidLookup, id, emptyFluid);
+                if (fluid == null) {
+                    onUnknownFluid.accept(entry.getKey(), id);
                     return;
                 }
-                next.put(fluid, parseFuel(json));
+                Fuel parsed = parseFuel(json);
+                DatapackJsonValidation.putWithDuplicateCheck(next, fluid, parsed,
+                        onDuplicate == null ? null : (previous, current) -> onDuplicate.accept(entry.getKey(), id));
             } catch (RuntimeException ex) {
-                CreateDelightCore.LOGGER.error("Invalid snowman cooler fuel {}", entry.getKey(), ex);
+                onInvalidEntry.accept(entry.getKey(), ex);
             }
         });
-        fuels = Map.copyOf(next);
+        return Map.copyOf(next);
     }
 
     public static Fuel parseFuel(JsonObject json) {
