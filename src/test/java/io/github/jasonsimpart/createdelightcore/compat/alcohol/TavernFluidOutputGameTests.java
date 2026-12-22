@@ -63,6 +63,14 @@ public class TavernFluidOutputGameTests {
                 ItemFluidContainers.register("minecraft:golden_carrot", CIDER_FLUID, 500, GLASS);
                 ItemFluidContainers.registerIfPresent("minecraft:beetroot", "createdelight:test_missing_fluid", 250, GLASS);
                 ItemFluidContainers.registerIfPresent("youkaishomecoming:mead", "youkaishomecoming:mead", 250, GLASS);
+                // Fixed container registered without Tavern barrel eligibility (use cookie to avoid colliding with TavernBarrelPourGameTests' apple).
+                ItemFluidContainers.register("minecraft:cookie", CIDER_FLUID, 250, GLASS);
+                TavernBarrelFluidOutput.allowFixedOutput(CIDER_ITEM);
+                TavernBarrelFluidOutput.allowFixedOutput("minecraft:carrot");
+                TavernBarrelFluidOutput.allowFixedOutput("minecraft:golden_carrot");
+                // Barrel eligibility declared without fixed container registration.
+                TavernBarrelFluidOutput.allowFixedOutput("minecraft:baked_potato");
+                TavernBarrelFluidOutput.allowFixedOutputIfPresent("createdelight:test_missing_barrel_item");
             });
         }
     }
@@ -208,6 +216,42 @@ public class TavernFluidOutputGameTests {
                         && filled.getTag().getString("Producer").equals("native-variant") && fluid.getTag().contains("DrinkVariant")
                         && barrel.getBrewLevel() == 0 && pipe.getFluidInTank(0).isEmpty(),
                 "The native placed bottle keeps its identity, all assembled NBT and the last serving's quality");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fixedContainerRegistrationAloneDoesNotEnableBarrelOutputOrDrunk(GameTestHelper helper) {
+        var glass = Ingredient.of(Items.GLASS_BOTTLE);
+        var recipe = id("createdelight:test/eligibility");
+        var cookie = new ItemStack(Items.COOKIE);
+        var cookieHandler = cookie.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+        helper.assertTrue(cookieHandler.getClass() == FixedItemFluidHandler.class
+                        && cookieHandler.drain(250, FluidAction.EXECUTE).getAmount() == 250
+                        && cookieHandler.getContainer().is(Items.GLASS_BOTTLE),
+                "Unlisted ordinary drink still exposes fixed fluid container capability");
+        helper.assertTrue(!TavernBarrelFluidOutput.isFixedOutputAllowed(Items.COOKIE)
+                        && TavernBarrelFluidOutput.select(recipe, new ItemStack(Items.COOKIE, 4), glass, 3) == null,
+                "Registering a fixed fluid container alone must not grant Tavern barrel fluid output");
+        helper.assertTrue(AlcoholDrinks.effects(new ItemStack(Items.COOKIE)).isEmpty()
+                        && AlcoholDrinks.tooltipEffects(new ItemStack(Items.COOKIE)).isEmpty(),
+                "Registering a fixed fluid container alone must not trigger drunk effects");
+        helper.assertTrue(TavernBarrelFluidOutput.isFixedOutputAllowed(Items.BAKED_POTATO)
+                        && TavernBarrelFluidOutput.select(recipe, new ItemStack(Items.BAKED_POTATO, 4), glass, 3) == null,
+                "Barrel eligibility without a fixed fluid container still uses item output");
+        // Frozen state: duplicate optional/existing calls are idempotent; new items and invalid IDs fail.
+        TavernBarrelFluidOutput.allowFixedOutputIfPresent("createdelight:test_missing_barrel_item");
+        TavernBarrelFluidOutput.allowFixedOutput(CIDER_ITEM);
+        boolean closedRejected = false;
+        try { TavernBarrelFluidOutput.allowFixedOutput("minecraft:bread"); }
+        catch (IllegalStateException expected) { closedRejected = true; }
+        helper.assertTrue(closedRejected && invalid(() -> TavernBarrelFluidOutput.allowFixedOutput("invalid$id")),
+                "New fixed barrel outputs after freeze and invalid IDs are rejected");
+        if (ModList.get().isLoaded("creategearsandtavern")) {
+            var nativeWine = new ItemStack(ModItems.WINE.get(), 4);
+            helper.assertTrue(!TavernBarrelFluidOutput.isFixedOutputAllowed(ModItems.WINE.get())
+                            && TavernBarrelFluidOutput.select(recipe, nativeWine, Ingredient.of(ModItems.EMPTY_BOTTLE.get()), 3) != null,
+                    "CGT native drinks continue to use CGT fluid output without fixed allowlist registration");
+        }
         helper.succeed();
     }
 
