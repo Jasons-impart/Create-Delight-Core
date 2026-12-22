@@ -1,7 +1,7 @@
 package io.github.jasonsimpart.createdelightcore;
 
 import com.mojang.logging.LogUtils;
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import io.github.jasonsimpart.createdelightcore.compat.createdieselgenerators.BulkFermenterPartialModels;
 import io.github.jasonsimpart.createdelightcore.compat.createenchantmentindustry.TetraScrollPrinterCompat;
 import io.github.jasonsimpart.createdelightcore.compat.ftbranks.FTBRanksCompat;

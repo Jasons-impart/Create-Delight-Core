@@ -1,4 +1,4 @@
-package io.github.jasonsimpart.createdelightcore.compat.alcohol;
+package io.github.jasonsimpart.createdelightcore.content.fluid;
 
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;

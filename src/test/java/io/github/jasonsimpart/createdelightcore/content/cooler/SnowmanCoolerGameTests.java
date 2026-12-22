@@ -325,7 +325,7 @@ public class SnowmanCoolerGameTests {
                     && restoredLava != null && restoredLava.burnTime() == 32 && restoredLava.freezing() && restoredLava.amountConsumedPerTick() == 10
                     && SnowmanCoolerFuelManager.snapshot().size() == 2,
                     "Second reload restores default test fuels cleanly");
-            io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.registerIfPresent(
+            io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers.registerIfPresent(
                     "minecraft:beetroot", "createdelight:test_missing_fluid", 250, "minecraft:glass_bottle");
             helper.succeed();
         } finally {

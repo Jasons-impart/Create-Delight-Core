@@ -3,7 +3,7 @@ package io.github.jasonsimpart.createdelightcore.mixin.kaleidoscopetavern;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.mixology.ShakerBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.IHasContainer;
 import com.llamalad7.mixinextras.sugar.Local;
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernQuality;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;

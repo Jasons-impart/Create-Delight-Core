@@ -1,7 +1,7 @@
 package io.github.jasonsimpart.createdelightcore.mixin;
 
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.FixedItemFluidHandler;
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers;
+import io.github.jasonsimpart.createdelightcore.content.fluid.FixedItemFluidHandler;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.Capability;

@@ -4,7 +4,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import de.cadentem.quality_food.core.Quality;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
-import io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers;
+import io.github.jasonsimpart.createdelightcore.content.fluid.ItemFluidContainers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
