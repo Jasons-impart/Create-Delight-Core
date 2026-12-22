@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
+import io.github.jasonsimpart.createdelightcore.content.cooler.SnowmanCoolerFuelManager;
 import net.minecraft.ResourceLocationException;
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,7 +24,29 @@ public final class DatapackJsonValidationTest {
         testResolveRegistered();
         testPutWithDuplicateCheck();
         testResourceLocationNaturalOrder();
-        System.out.println("DatapackJsonValidation tests: 6 groups passed");
+        testSnowmanCoolerFuelManagerPlainJvmParse();
+        System.out.println("DatapackJsonValidation tests: 7 groups passed");
+    }
+
+    private static void testSnowmanCoolerFuelManagerPlainJvmParse() {
+        JsonObject overrideFalse = new JsonObject();
+        overrideFalse.addProperty("freezing", false);
+        overrideFalse.addProperty("superHeat", true);
+        SnowmanCoolerFuelManager.Fuel normal = SnowmanCoolerFuelManager.parseFuel(overrideFalse);
+        equal(new SnowmanCoolerFuelManager.Fuel(20, false, 1), normal,
+                "Explicit freezing=false overrides legacy superHeat=true without bootstrap");
+
+        JsonObject legacySuper = new JsonObject();
+        legacySuper.addProperty("superHeat", true);
+        SnowmanCoolerFuelManager.Fuel freezing = SnowmanCoolerFuelManager.parseFuel(legacySuper);
+        equal(new SnowmanCoolerFuelManager.Fuel(32, true, 10), freezing,
+                "Legacy superHeat=true uses freezing defaults without bootstrap");
+
+        JsonObject zeroBurn = new JsonObject();
+        zeroBurn.addProperty("burnTime", 0);
+        expectThrows(JsonParseException.class,
+                () -> SnowmanCoolerFuelManager.parseFuel(zeroBurn),
+                "Invalid burnTime rejected on plain JVM");
     }
 
     private static void testRequireJsonObject() {

@@ -368,4 +368,42 @@ public class SnowmanCoolerGameTests {
             SnowmanCoolerFuelManager.INSTANCE.apply(defaultTestFuels(), manager, profiler);
         }
     }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fuelSyncIgnoresUnknownAndEmptyFluidsOnClient(GameTestHelper helper) {
+        var oldCooler = new java.util.HashMap<>(io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP);
+        var oldBurner = new java.util.HashMap<>(io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP);
+        var oldOnUpdate = io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.onUpdate;
+        var updateCalls = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.onUpdate = updateCalls::incrementAndGet;
+            var payload = java.util.Map.of(
+                    net.minecraft.resources.ResourceLocation.parse("minecraft:water"),
+                    io.github.jasonsimpart.createdelightcore.util.Triplet.of(20, false, 7),
+                    net.minecraft.resources.ResourceLocation.parse("minecraft:empty"),
+                    io.github.jasonsimpart.createdelightcore.util.Triplet.of(10, false, 1),
+                    net.minecraft.resources.ResourceLocation.parse("createdelight:nonexistent_sync_fluid"),
+                    io.github.jasonsimpart.createdelightcore.util.Triplet.of(32, true, 10)
+            );
+            io.github.jasonsimpart.createdelightcore.network.SyncFuelMapsPacket.applyToClientCache(
+                    payload, payload, net.minecraftforge.registries.ForgeRegistries.FLUIDS::getValue, Fluids.EMPTY);
+
+            helper.assertTrue(updateCalls.get() == 1, "onUpdate callback runs exactly once");
+            helper.assertTrue(io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP.size() == 1
+                    && io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP.containsKey(Fluids.WATER)
+                    && !io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP.containsKey(Fluids.EMPTY),
+                    "COOLER_MAP keeps only valid non-empty fluids");
+            helper.assertTrue(io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP.size() == 1
+                    && io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP.containsKey(Fluids.WATER)
+                    && !io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP.containsKey(Fluids.EMPTY),
+                    "BURNER_MAP keeps only valid non-empty fluids");
+            helper.succeed();
+        } finally {
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP.clear();
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.COOLER_MAP.putAll(oldCooler);
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP.clear();
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.BURNER_MAP.putAll(oldBurner);
+            io.github.jasonsimpart.createdelightcore.network.ClientFuelCache.onUpdate = oldOnUpdate;
+        }
+    }
 }

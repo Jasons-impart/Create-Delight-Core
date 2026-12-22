@@ -3,18 +3,14 @@ package io.github.jasonsimpart.createdelightcore.content.cooler;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
 import io.github.jasonsimpart.createdelightcore.util.DatapackJsonValidation;
 import io.github.jasonsimpart.createdelightcore.util.Triplet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
@@ -32,9 +28,7 @@ public final class SnowmanCoolerFuelManager extends SimpleJsonResourceReloadList
     private static final String INVALID_FUEL_MESSAGE =
             "burnTime must be positive; amountConsumedPerTick must be 1.." + TANK_CAPACITY;
     public static final SnowmanCoolerFuelManager INSTANCE = new SnowmanCoolerFuelManager();
-    public static final TagKey<Item> REGULAR_ITEMS = ItemTags.create(CreateDelightCore.id("snowman_cooler_fuel/regular"));
-    public static final TagKey<Item> SPECIAL_ITEMS = ItemTags.create(CreateDelightCore.id("snowman_cooler_fuel/special"));
-    private static Map<Fluid, Fuel> fuels = Map.of();
+    private static volatile Map<Fluid, Fuel> fuels = Map.of();
 
     public record Fuel(int burnTime, boolean freezing, int amountConsumedPerTick) {
         public Fuel {

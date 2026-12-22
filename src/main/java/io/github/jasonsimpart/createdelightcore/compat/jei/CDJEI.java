@@ -227,8 +227,6 @@ public class CDJEI implements IModPlugin {
     public static void onFuelCacheUpdated() {
         updateSnowmanCoolerRecipes();
         updateBurnerRecipes();
-        hideHiddenFluidFillingRecipes();
-        hideFluidLogisticsFanCoolingCategory();
     }
 
     public static List<JeiCategorySnowmanCoolerFluid.SnowmanCoolerFluidRecipe> buildSnowmanCoolerFluidRecipeList() {
