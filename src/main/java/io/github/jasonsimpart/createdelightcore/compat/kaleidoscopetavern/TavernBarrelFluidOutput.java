@@ -16,15 +16,24 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /** The resolved recipe snapshot and the only extractable stock of a fluid-mode batch. */
 public final class TavernBarrelFluidOutput {
     public static final int CAPACITY = 4000;
+
+    private static final Map<ResourceLocation, Boolean> ALLOWED_FIXED_DEFINITIONS = new LinkedHashMap<>();
+    private static volatile Set<Item> allowedFixedOutputs = Set.of();
+    private static boolean fixedOutputsFrozen;
 
     private enum Source { FIXED, CGT }
 
@@ -51,19 +60,81 @@ public final class TavernBarrelFluidOutput {
         this.brewLevel = brewLevel;
     }
 
+    public static void allowFixedOutput(String itemId) {
+        allowFixedOutput(itemId, false);
+    }
+
+    public static void allowFixedOutputIfPresent(String itemId) {
+        allowFixedOutput(itemId, true);
+    }
+
+    private static synchronized void allowFixedOutput(String itemId, boolean optional) {
+        ResourceLocation id = itemId == null ? null : ResourceLocation.tryParse(itemId);
+        if (id == null || id.getPath().isEmpty() || itemId.startsWith(":")) {
+            throw new IllegalArgumentException("Invalid tavern barrel fixed output item ID: " + itemId);
+        }
+        Boolean previous = ALLOWED_FIXED_DEFINITIONS.get(id);
+        if (fixedOutputsFrozen) {
+            Item registeredItem = ForgeRegistries.ITEMS.getValue(id);
+            if (previous != null && (optional || (registeredItem != null && allowedFixedOutputs.contains(registeredItem)))) {
+                return;
+            }
+            throw new IllegalStateException("Tavern barrel fixed fluid output registration is closed; restart to change " + id);
+        }
+        if (previous == null || !optional) {
+            ALLOWED_FIXED_DEFINITIONS.put(id, optional);
+        }
+    }
+
+    public static void onLoadComplete(FMLLoadCompleteEvent event) {
+        // KubeJS declares allowed fixed barrel outputs during startup; resolve and freeze after registries settle.
+        event.enqueueWork(TavernBarrelFluidOutput::freezeFixedOutputs);
+    }
+
+    private static synchronized void freezeFixedOutputs() {
+        Set<Item> resolved = new LinkedHashSet<>();
+        ALLOWED_FIXED_DEFINITIONS.forEach((id, optional) -> {
+            Item item = ForgeRegistries.ITEMS.getValue(id);
+            if (item == null || item == Items.AIR) {
+                String message = "Unregistered tavern barrel fixed output item: " + id;
+                if (!optional) throw new IllegalArgumentException(message);
+                CreateDelightCore.LOGGER.info("Skipping optional tavern barrel fixed output: {}", message);
+                return;
+            }
+            resolved.add(item);
+        });
+        allowedFixedOutputs = Set.copyOf(resolved);
+        fixedOutputsFrozen = true;
+    }
+
+    public static boolean isFixedOutputAllowed(Item item) {
+        return item != null && allowedFixedOutputs.contains(item);
+    }
+
+    public static boolean isFixedOutputAllowed(ItemStack stack) {
+        return !stack.isEmpty() && isFixedOutputAllowed(stack.getItem());
+    }
+
     @Nullable
     public static TavernBarrelFluidOutput select(ResourceLocation recipeId, ItemStack assembled,
                                                  @Nullable Ingredient carrier, int brewLevel) {
         if (assembled.isEmpty()) return null;
         try {
             var nativeServing = TavernCgtDrinks.serving(assembled.getItem());
-            var fixed = ItemFluidContainers.find(assembled);
-            if (nativeServing == null && fixed == null) {
-                CreateDelightCore.LOGGER.debug("No fluid conversion for Tavern barrel recipe {} producing {}", recipeId, itemId(assembled));
+            boolean nativeDrink = nativeServing != null;
+            var fixed = nativeDrink || !isFixedOutputAllowed(assembled) ? null : ItemFluidContainers.find(assembled);
+            if (!nativeDrink && fixed == null) {
+                if (ItemFluidContainers.find(assembled) != null) {
+                    CreateDelightCore.LOGGER.debug(
+                            "Fixed fluid container {} is not enabled for Tavern barrel fluid output (recipe {})",
+                            itemId(assembled), recipeId);
+                } else {
+                    CreateDelightCore.LOGGER.debug("No fluid conversion for Tavern barrel recipe {} producing {}",
+                            recipeId, itemId(assembled));
+                }
                 return null;
             }
 
-            boolean nativeDrink = nativeServing != null;
             int unit = nativeDrink ? nativeServing.amount() : fixed.amount();
             Item container = nativeDrink ? nativeServing.container() : fixed.emptyContainer();
             if (container == null || container == Items.AIR || carrier == null || !carrier.test(new ItemStack(container))) {

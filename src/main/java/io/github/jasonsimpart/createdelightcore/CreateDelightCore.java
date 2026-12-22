@@ -43,6 +43,10 @@ public class CreateDelightCore {
                 () -> io.github.jasonsimpart.createdelightcore.content.cooler.SnowmanCoolerModels::init);
         modEventBus.addListener(this::verifyExtendedAeInitialization);
         modEventBus.addListener(ItemFluidContainers::onLoadComplete);
+        if (ModList.get().isLoaded("kaleidoscope_tavern")) {
+            modEventBus.addListener((FMLLoadCompleteEvent e) ->
+                    io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelFluidOutput.onLoadComplete(e));
+        }
         if (ModList.get().isLoaded("createdieselgenerators")) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> BulkFermenterPartialModels::init);
         }
