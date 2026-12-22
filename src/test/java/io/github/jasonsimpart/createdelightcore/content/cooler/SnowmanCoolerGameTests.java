@@ -215,4 +215,157 @@ public class SnowmanCoolerGameTests {
         }
         helper.succeed();
     }
+
+    private static java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> defaultTestFuels() {
+        return java.util.Map.of(
+                CreateDelightCore.id("test_water"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":20,\"superHeat\":false,\"amountConsumedPerTick\":7}"),
+                CreateDelightCore.id("test_lava"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:lava\",\"burnTime\":32,\"superHeat\":true,\"amountConsumedPerTick\":10}")
+        );
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fuelReloadHandlesCompatFieldsConflictsAndInvalidEntries(GameTestHelper helper) {
+        java.util.Map<net.minecraft.resources.ResourceLocation, com.google.gson.JsonElement> entries = new java.util.LinkedHashMap<>();
+        // Compatibility and precedence (using synthetic test keys).
+        entries.put(net.minecraft.resources.ResourceLocation.parse("zzz:alpha"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":1,\"superHeat\":true,\"amountConsumedPerTick\":1}"));
+        entries.put(net.minecraft.resources.ResourceLocation.parse("aaa:zeta"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":30,\"freezing\":false,\"superHeat\":true,\"amountConsumedPerTick\":1}"));
+        entries.put(net.minecraft.resources.ResourceLocation.parse("aaa:same"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:lava\",\"burnTime\":5,\"superHeat\":false,\"amountConsumedPerTick\":2}"));
+        entries.put(net.minecraft.resources.ResourceLocation.parse("zzz:same"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:lava\",\"freezing\":true,\"superHeat\":false}"));
+        // Unknown fluid and invalid entries.
+        entries.put(CreateDelightCore.id("unknown_fluid"),
+                JsonParser.parseString("{\"fluid\":\"createdelight:nonexistent_fluid\",\"burnTime\":10,\"amountConsumedPerTick\":1}"));
+        entries.put(CreateDelightCore.id("missing_fluid"), JsonParser.parseString("{\"burnTime\":10}"));
+        entries.put(CreateDelightCore.id("zero_burn"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:milk\",\"burnTime\":0,\"amountConsumedPerTick\":1}"));
+        entries.put(CreateDelightCore.id("zero_consume"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:milk\",\"burnTime\":10,\"amountConsumedPerTick\":0}"));
+        entries.put(CreateDelightCore.id("over_consume"),
+                JsonParser.parseString("{\"fluid\":\"minecraft:milk\",\"burnTime\":10,\"amountConsumedPerTick\":1001}"));
+        entries.put(CreateDelightCore.id("not_object"), JsonParser.parseString("[]"));
+
+        java.util.List<String> unknowns = new java.util.ArrayList<>();
+        java.util.List<String> invalids = new java.util.ArrayList<>();
+        java.util.List<String> duplicates = new java.util.ArrayList<>();
+        var loaded = SnowmanCoolerFuelManager.loadFuels(
+                entries,
+                net.minecraftforge.registries.ForgeRegistries.FLUIDS::getValue,
+                Fluids.EMPTY,
+                (key, fluidId) -> unknowns.add(key + "->" + fluidId),
+                (key, ex) -> invalids.add(key.toString()),
+                (key, fluidId) -> duplicates.add(key + "->" + fluidId)
+        );
+
+        helper.assertTrue(loaded.size() == 2, "Only valid resolved fluids survive");
+        var water = loaded.get(Fluids.WATER);
+        helper.assertTrue(water != null && water.burnTime() == 30 && !water.freezing() && water.amountConsumedPerTick() == 1,
+                "aaa:zeta overrides zzz:alpha for water and explicit freezing=false overrides superHeat=true");
+        var lava = loaded.get(Fluids.LAVA);
+        helper.assertTrue(lava != null && lava.burnTime() == 32 && lava.freezing() && lava.amountConsumedPerTick() == 10,
+                "zzz:same overrides aaa:same for lava and explicit freezing=true overrides superHeat=false");
+        helper.assertTrue(duplicates.equals(java.util.List.of("zzz:same->minecraft:lava", "aaa:zeta->minecraft:water")),
+                "Duplicate callback reports winning keys in path-then-namespace order: " + duplicates);
+        helper.assertTrue(unknowns.equals(java.util.List.of("createdelightcore:unknown_fluid->createdelight:nonexistent_fluid")),
+                "Unknown fluid reported separately: " + unknowns);
+        java.util.Set<String> expectedInvalid = java.util.Set.of(
+                "createdelightcore:missing_fluid",
+                "createdelightcore:zero_burn",
+                "createdelightcore:zero_consume",
+                "createdelightcore:over_consume",
+                "createdelightcore:not_object");
+        helper.assertTrue(java.util.Set.copyOf(invalids).equals(expectedInvalid),
+                "All invalid entries skipped without aborting valid ones: " + invalids);
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fuelConsecutiveReloadsReplaceAtomicallyWithoutStaleKeysOrContainerReregister(GameTestHelper helper) {
+        var manager = helper.getLevel().getServer().getResourceManager();
+        var profiler = net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+        try {
+            // Reload 1: update water and remove lava.
+            SnowmanCoolerFuelManager.INSTANCE.apply(java.util.Map.of(
+                    CreateDelightCore.id("test_water"),
+                    JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":25,\"freezing\":false,\"amountConsumedPerTick\":5}")
+            ), manager, profiler);
+            var afterFirst = SnowmanCoolerFuelManager.find(new FluidStack(Fluids.WATER, 100));
+            helper.assertTrue(afterFirst != null && afterFirst.burnTime() == 25 && afterFirst.amountConsumedPerTick() == 5,
+                    "Updated water fuel takes effect after first reload");
+            helper.assertTrue(SnowmanCoolerFuelManager.find(new FluidStack(Fluids.LAVA, 100)) == null
+                    && SnowmanCoolerFuelManager.snapshot().size() == 1,
+                    "Removed lava key leaves no residue after first reload");
+            var be = cooler(helper);
+            helper.assertTrue(!be.getFluidTank().isFluidValid(new FluidStack(Fluids.LAVA, 100)),
+                    "Cooler tank rejects removed lava fuel");
+            helper.assertTrue(be.getFluidTank().fill(new FluidStack(Fluids.WATER, 10), FluidAction.EXECUTE) == 10,
+                    "Cooler tank accepts updated water fuel");
+            be.tick();
+            helper.assertTrue(be.getFluidTank().getFluidAmount() == 5 && be.getRemainingBurnTime() == 25,
+                    "Cooler consumes updated batch size and burn time");
+
+            // All-invalid reload publishes an empty table (per-entry skip semantics).
+            SnowmanCoolerFuelManager.INSTANCE.apply(java.util.Map.of(
+                    CreateDelightCore.id("only_bad"),
+                    JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":0,\"amountConsumedPerTick\":1}")
+            ), manager, profiler);
+            helper.assertTrue(SnowmanCoolerFuelManager.find(new FluidStack(Fluids.WATER, 100)) == null
+                    && SnowmanCoolerFuelManager.snapshot().isEmpty(),
+                    "All-invalid reload publishes empty map under per-entry skip policy");
+
+            // Reload 2: restore defaults and verify ItemFluidContainers stays frozen without error.
+            SnowmanCoolerFuelManager.INSTANCE.apply(defaultTestFuels(), manager, profiler);
+            var restoredWater = SnowmanCoolerFuelManager.find(new FluidStack(Fluids.WATER, 100));
+            var restoredLava = SnowmanCoolerFuelManager.find(new FluidStack(Fluids.LAVA, 100));
+            helper.assertTrue(restoredWater != null && restoredWater.burnTime() == 20 && restoredWater.amountConsumedPerTick() == 7
+                    && restoredLava != null && restoredLava.burnTime() == 32 && restoredLava.freezing() && restoredLava.amountConsumedPerTick() == 10
+                    && SnowmanCoolerFuelManager.snapshot().size() == 2,
+                    "Second reload restores default test fuels cleanly");
+            io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.registerIfPresent(
+                    "minecraft:beetroot", "createdelight:test_missing_fluid", 250, "minecraft:glass_bottle");
+            helper.succeed();
+        } finally {
+            SnowmanCoolerFuelManager.INSTANCE.apply(defaultTestFuels(), manager, profiler);
+        }
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fuelSyncPacketRoundTripReflectsReloadDeletions(GameTestHelper helper) {
+        var manager = helper.getLevel().getServer().getResourceManager();
+        var profiler = net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+        try {
+            var expectedFull = SnowmanCoolerFuelManager.snapshot();
+            var fullBuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            new io.github.jasonsimpart.createdelightcore.network.SyncFuelMapsPacket().encode(fullBuf);
+            var decodedFull = io.github.jasonsimpart.createdelightcore.network.SyncFuelMapsPacket.decode(fullBuf);
+            helper.assertTrue(fullBuf.readableBytes() == 0, "Packet decode consumes full buffer");
+            var reencodedFull = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            decodedFull.encode(reencodedFull);
+            var readFull = reencodedFull.readMap(
+                    net.minecraft.network.FriendlyByteBuf::readResourceLocation,
+                    b -> io.github.jasonsimpart.createdelightcore.util.Triplet.of(b.readInt(), b.readBoolean(), b.readInt()));
+            helper.assertTrue(readFull.equals(expectedFull), "Round-trip packet preserves exact cooler fuel snapshot");
+
+            SnowmanCoolerFuelManager.INSTANCE.apply(java.util.Map.of(
+                    CreateDelightCore.id("test_water"),
+                    JsonParser.parseString("{\"fluid\":\"minecraft:water\",\"burnTime\":20,\"superHeat\":false,\"amountConsumedPerTick\":7}")
+            ), manager, profiler);
+            var afterDeleteBuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            new io.github.jasonsimpart.createdelightcore.network.SyncFuelMapsPacket().encode(afterDeleteBuf);
+            var readAfterDelete = afterDeleteBuf.readMap(
+                    net.minecraft.network.FriendlyByteBuf::readResourceLocation,
+                    b -> io.github.jasonsimpart.createdelightcore.util.Triplet.of(b.readInt(), b.readBoolean(), b.readInt()));
+            helper.assertTrue(readAfterDelete.size() == 1
+                    && readAfterDelete.containsKey(net.minecraft.resources.ResourceLocation.parse("minecraft:water"))
+                    && !readAfterDelete.containsKey(net.minecraft.resources.ResourceLocation.parse("minecraft:lava")),
+                    "Packet after deletion omits removed lava fuel");
+            helper.succeed();
+        } finally {
+            SnowmanCoolerFuelManager.INSTANCE.apply(defaultTestFuels(), manager, profiler);
+        }
+    }
 }

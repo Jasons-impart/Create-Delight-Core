@@ -515,6 +515,14 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
 
+tasks.register('datapackJsonValidationTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests DatapackJsonValidation helpers without starting Minecraft.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.jasonsimpart.createdelightcore.util.DatapackJsonValidationTest'
+}
+
 tasks.register('extendedAeStartupTest', JavaExec) {
     group = 'verification'
     description = 'Tests ExtendedAE startup event ordering without starting Minecraft.'
@@ -573,6 +581,6 @@ tasks.register('verifyMixinRefmap') {
 }
 
 tasks.named('check').configure {
-    dependsOn tasks.named('extendedAeStartupTest'), tasks.named('villagerTradeRegressionTest'), tasks.named('verifyMixinRefmap')
+    dependsOn tasks.named('datapackJsonValidationTest'), tasks.named('extendedAeStartupTest'), tasks.named('villagerTradeRegressionTest'), tasks.named('verifyMixinRefmap')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
 }
