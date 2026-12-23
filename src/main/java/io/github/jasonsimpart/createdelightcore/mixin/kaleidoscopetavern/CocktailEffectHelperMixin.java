@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.util.Pair;
+import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
 import io.github.jasonsimpart.createdelightcore.compat.alcohol.AlcoholDrinks;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernQuality;
 import net.minecraft.resources.ResourceLocation;
@@ -53,7 +54,8 @@ public abstract class CocktailEffectHelperMixin {
             if (DrinkEffectDataReloadListener.INSTANCE.containsKey(stack.getItem())) continue;
 
             Set<MobEffect> seenInSlot = new LinkedHashSet<>();
-            FoodProperties food = stack.getItem().getFoodProperties(stack, null);
+            ItemStack plain = QualityFoodFluidsApi.clearItemQuality(stack);
+            FoodProperties food = plain.getItem().getFoodProperties(plain, null);
             if (food != null) {
                 for (Pair<MobEffectInstance, Float> pair : food.getEffects()) {
                     MobEffectInstance instance = pair.getFirst();
