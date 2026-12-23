@@ -1,6 +1,8 @@
 package io.github.jasonsimpart.registry;
 
 import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.content.fluid.RadiationFluidType;
+import io.github.jasonsimpart.content.fluid.SlimeFluidType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +24,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public final class ModFluids {
     private static final int DEFAULT_THIN_FLUID_ALPHA = 0xFF;
@@ -131,10 +135,10 @@ public final class ModFluids {
     public static final SimpleFluid MOLTEN_GLASS = simpleLavaTexturedFluid("molten_glass", 0xDDF8FF);
     public static final SimpleFluid MOLTEN_QUARTZ_GLASS = simpleLavaTexturedFluid("molten_quartz_glass", 0xF7F4E8);
     public static final SimpleFluid MOLTEN_QUARTZ_VIBRANT_GLASS = simpleLavaTexturedFluid("molten_quartz_vibrant_glass", 0xA6F4FF);
-    public static final SimpleFluid SLIME = textureFluid("slime", 25);
-    public static final SimpleFluid FERROUSLIME = textureFluid("ferrouslime", 25);
-    public static final SimpleFluid CHORUSSLIME = textureFluid("chorusslime", 25);
-    public static final SimpleFluid NUCLEAR_WASTE = textureFluid("nuclear_waste");
+    public static final SimpleFluid SLIME = textureFluid("slime", 25, ModFluids::slimeTypeProperties, SlimeFluidType::new);
+    public static final SimpleFluid FERROUSLIME = textureFluid("ferrouslime", 25, ModFluids::slimeTypeProperties, SlimeFluidType::new);
+    public static final SimpleFluid CHORUSSLIME = textureFluid("chorusslime", 25, ModFluids::slimeTypeProperties, SlimeFluidType::new);
+    public static final SimpleFluid NUCLEAR_WASTE = textureFluid("nuclear_waste", 5, ModFluids::radiationTypeProperties, RadiationFluidType::new);
 
     // 配方专用流体：只注册源/流动流体，没有方块和桶。
     public static final SimpleFluid LUSH_CONFITURE_JELLY_FLUID = stillOnlyRecipeFluid("lush_confiture_jelly");
@@ -345,9 +349,44 @@ public final class ModFluids {
     }
 
     private static SimpleFluid textureFluid(String name, int tickRate) {
+        return textureFluid(name, tickRate, ModFluids::defaultTypeProperties, FluidType::new);
+    }
+
+    private static SimpleFluid textureFluid(String name, int tickRate, Supplier<FluidType.Properties> typeProperties,
+                                           Function<FluidType.Properties, FluidType> typeFactory) {
         ResourceLocation stillTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/still");
         ResourceLocation flowingTexture = ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "block/fluid/" + name + "/flowing");
-        return simpleFluid(name, 0xFFFFFF, stillTexture, flowingTexture, null, tickRate);
+        return simpleFluid(name, 0xFFFFFF, stillTexture, flowingTexture, null, tickRate, true, true,
+                typeProperties, typeFactory);
+    }
+
+    private static FluidType.Properties slimeTypeProperties() {
+        return FluidType.Properties.create()
+                .viscosity(2000)
+                .density(1400)
+                .canHydrate(false)
+                .canExtinguish(true)
+                .fallDistanceModifier(0.0F)
+                .supportsBoating(true)
+                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.SLIME_BLOCK_BREAK)
+                .sound(SoundActions.BUCKET_FILL, SoundEvents.SLIME_BLOCK_BREAK);
+    }
+
+    private static FluidType.Properties radiationTypeProperties() {
+        return FluidType.Properties.create()
+                .viscosity(2000)
+                .density(1400)
+                .lightLevel(5)
+                .canHydrate(true)
+                .canExtinguish(false)
+                .canDrown(true)
+                .canSwim(true)
+                .sound(SoundActions.BUCKET_EMPTY, optionalAlexsCavesSound(RadiationFluidType.ACID_UNSUBMERGE_SOUND, SoundEvents.BUCKET_EMPTY))
+                .sound(SoundActions.BUCKET_FILL, optionalAlexsCavesSound(RadiationFluidType.ACID_SUBMERGE_SOUND, SoundEvents.BUCKET_FILL));
+    }
+
+    private static net.minecraft.sounds.SoundEvent optionalAlexsCavesSound(ResourceLocation id, net.minecraft.sounds.SoundEvent fallback) {
+        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getOptional(id).orElse(fallback);
     }
 
     private static SimpleFluid stillOnlyRecipeFluid(String name) {
@@ -380,19 +419,30 @@ public final class ModFluids {
         return simpleFluid(name, rgb, stillTexture, flowingTexture, overlayTexture, tickRate, true, true);
     }
 
+    private static FluidType.Properties defaultTypeProperties() {
+        return FluidType.Properties.create().canExtinguish(true).canHydrate(true).supportsBoating(true)
+                .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY);
+    }
+
     private static SimpleFluid simpleFluid(String name, int rgb, ResourceLocation stillTexture, ResourceLocation flowingTexture, ResourceLocation overlayTexture, int tickRate, boolean hasBlock, boolean hasBucket) {
         return simpleFluid(name, rgb, stillTexture, flowingTexture, overlayTexture, tickRate, hasBlock, hasBucket,
-                FluidType.Properties.create().canExtinguish(true).canHydrate(true).supportsBoating(true)
-                        .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
-                        .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY));
+                defaultTypeProperties());
     }
 
     private static SimpleFluid simpleFluid(String name, int rgb, ResourceLocation stillTexture, ResourceLocation flowingTexture,
                                           ResourceLocation overlayTexture, int tickRate, boolean hasBlock, boolean hasBucket,
                                           FluidType.Properties typeProperties) {
+        return simpleFluid(name, rgb, stillTexture, flowingTexture, overlayTexture, tickRate, hasBlock, hasBucket,
+                () -> typeProperties, FluidType::new);
+    }
+
+    private static SimpleFluid simpleFluid(String name, int rgb, ResourceLocation stillTexture, ResourceLocation flowingTexture,
+                                          ResourceLocation overlayTexture, int tickRate, boolean hasBlock, boolean hasBucket,
+                                          Supplier<FluidType.Properties> typeProperties, Function<FluidType.Properties, FluidType> typeFactory) {
         SimpleFluidReferences references = new SimpleFluidReferences(tickRate);
-        DeferredHolder<FluidType, FluidType> fluidType = FLUID_TYPES.register(name, () -> new FluidType(
-                typeProperties.descriptionId("fluid." + CreateDelightCore.MODID + "." + name)));
+        DeferredHolder<FluidType, FluidType> fluidType = FLUID_TYPES.register(name, () -> typeFactory.apply(
+                typeProperties.get().descriptionId("fluid." + CreateDelightCore.MODID + "." + name)));
 
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(references.properties()));
         DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(references.properties()));

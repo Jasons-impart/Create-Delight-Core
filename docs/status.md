@@ -60,8 +60,8 @@
 | --- | --- | --- | --- | --- |
 | Mod 入口、配置、注册总线 | `CreateDelightCore`, `CDConfig` | 注册物品/方块/流体/配方/创物栏，挂 Forge 事件、网络、datagen；配置掉落报告、Waystones 钱、月壤概率、地表雕刻深度、Belt Grinder 黑名单 | 部分迁移 | 当前使用 NeoForge 正规 `DeferredRegister`；掉落报告、Waystones 钱、月壤概率、Belt Grinder 黑名单等已有等价配置，地表雕刻深度等仍未迁 |
 | 创造模式标签 | `CDCreativeTabs` | `food` / `fluid` / `coin` / `misc` 四个 tab | 部分迁移 | 当前有 CDC 创物栏/分类，但不必照搬旧 Registrate tab 结构 |
-| 自定义流体注册 | `CDFluids`, `SlimeFluidType`, `RadiationFluidType`, `DragonBloodFluidType` | 熔融金属、史莱姆类流体、核废料、虚拟 milkshake/grape juice 等 | 部分迁移 | 主要流体批次已迁入；旧资源里还有部分仅贴图/未注册项需按活动包引用再定 |
-| 熔融金属遇水固化 | `MoltenMetalFluidInteraction`, `CMFluidsMixin` | 禁用 Create Metallurgy 默认流体交互，给 CDC/CM 熔融流体注册遇水变对应金属块/Scorchia | 未迁移 | 这是旧 Core 明确行为；后续若需要应做可选 compat，避免硬绑缺失 mod |
+| 自定义流体注册 | `CDFluids`, `SlimeFluidType`, `RadiationFluidType`, `DragonBloodFluidType` | 熔融金属、史莱姆类流体、核废料、虚拟 milkshake/grape juice 等 | 部分迁移 | 主要流体批次已迁入；`SlimeFluidType` / `RadiationFluidType` / `ModDamageTypes` 已于 2026-12-23 接到 `SLIME` / `FERROUSLIME` / `CHORUSSLIME` / `NUCLEAR_WASTE`。旧资源里还有部分仅贴图/未注册项需按活动包引用再定 |
+| 熔融金属遇水固化 | `MoltenMetalFluidInteraction`, `CMFluidsMixin` | 禁用 Create Metallurgy 默认流体交互，给 CDC/CM 熔融流体注册遇水变对应金属块/Scorchia | 已迁移 | 见 2026-09-21：`FluidInteractions` + `CMFluidsMixin`；缺可选方块时回落到 Create Metallurgy 炉渣/原石语义 |
 | 配方自动化忽略工具 | `CDRecipeTypes.shouldIgnoreInAutomation` | 按 Create automation ignore tag 或 `_manual_only` 判断 | 部分迁移 | 当前 Create/JEI 过滤已有部分实现；是否需要通用 API 待确认 |
 | 世界雕刻/地表限制 | `mixin/Minecraft/CarverMixin`, `NoiseChunkMixin`, `CDConfig.surfaceDepthLimit` | 按 surface depth 限制 carver/地形相关行为 | 未迁移 | 1.21.1 worldgen 改动大，需要单独验证目标和副作用 |
 | 玩家 tick 修正 | `mixin/Minecraft/PlayerMixin` | 玩家 tick 后执行旧兼容修正 | 待确认 | 需读需求/目标 mod 后再决定，不应盲迁 |
@@ -409,3 +409,12 @@
 - 可选方块缺失时（dev 运行时缺 `createaddition:electrum_block`、`createutilities:void_steel_block`）原本直接跳过注册，使对应熔融流体完全失去固化；现回落到 Create Metallurgy 原语义（源→炉渣块、流动→原石）。`CMFluids.ALL_MOLTEN_FLUIDS` 中无映射的流体（铝/铅/镍/锇/锂/因瓦/康铜/亡灵金属）同样回落到该旧语义，不再静默丢失交互。
 - `AlexsCavesDimensionOverrides.biomeForDimension` 对 null 维度键 NPE（`ImmutableMap.get(null)`），主世界生物群系采样线程不安全路径下会炸区块生成；已加 null 守卫。
 - 开发服 `runServer` 全新世界已实际跑通：mod 构造、`entrances` bootstrap 包装、流体交互注册（含两条回落日志）、出生区区块生成、`Done` 均通过，日志 `run/logs/latest.log`。`runData` 被 mbd2 自身 `Minecraft.getInstance()` NPE 阻断（与本批无关），datagen 完整验证留待该问题修复后复核；`isLoaded` 守卫属防御性保留。洞穴地貌/帧率实际收益仍待同种子客户端对照，AE2 终端取出仍待验收。
+
+## 史莱姆弹跳与核废料辐射流体行为（2026-12-23）
+
+- 从 `origin/1.20.1` 移植 `SlimeFluidType` / `RadiationFluidType` 到 NeoForge `FluidType`，并新增 `ModDamageTypes.radiation`（datapack `createdelightcore:radiation`，缺失时回落 `magic()`）。`FluidType.move` 只改速度并 `return false`，交给默认水中 `moveRelative`/`move`；弹跳时 `resetFallDistance()`。
+- `supportsBoating(Boat)` 只做纯谓词。史莱姆船弹跳/阻尼在 `boat.isControlledByLocalInstance()` 的权威侧通过 `EntityTickEvent.Pre`（记下坠落 `deltaMovement.y`）和 `Post`（用 `effectiveBoatVerticalVelocity` 抵消 `floatBoat` 把 y 置零）执行。核废料对生物与船的伤害/辐射效果走服务端 `EntityTickEvent.Post`，这样 `ServerPlayer` 不跑 `LivingEntity.travel` 时仍会受伤。辐射伤害每 10 tick 一次，避免多方块扫描秒杀船。
+- `ModFluids` 把 `SLIME` / `FERROUSLIME` / `CHORUSSLIME` 接到 `SlimeFluidType`（`canHydrate(false)`、`canExtinguish(true)`、黏液音效、密度/黏度 1400/2000），`NUCLEAR_WASTE` 接到 `RadiationFluidType`（`canHydrate(true)`、`canExtinguish(false)`、lightLevel 5、酸液音效安全回落）。注册 ID、方块、桶、贴图和 `ClientModEvents` 染色不变。
+- 核废料效果/声音走 `ModIds.ALEXSCAVES` 的 `irradiated` / `acid_burn` 安全注册表查询。物品腐蚀走 `super.setItemMovement` 后服务端 `hurt` + `playSound`。
+- 离线 `FluidBehaviorUnitTests`（JavaExec）覆盖弹跳分支、辐射常量与 `FluidBehaviorEvents` 伤害间隔。6 个隔离 `@GameTest` 用围墙盆地 + 真实 tick（`runAfterDelay`）验证弹跳/移动/伤害，仅由 `GametestBootstrap` 注册，发布 JAR 排除。
+- 本批离线验证：`gradlew test jar --offline`。`runGameTestServer` 仍等待 `DevLaunch:1.0.2` / `maven.neoforged.net`。

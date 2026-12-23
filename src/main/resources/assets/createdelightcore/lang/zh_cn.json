@@ -1047,5 +1047,7 @@
   "item.createaddition.superconducting_spool.tooltip.behaviour1": "连接_超导连接器_。",
   "item.createaddition.superconducting_spool.tooltip.behaviour2": "在此之间建立一个线缆连接，并返还一个_空线轴_。",
   "item.createaddition.superconducting_wire": "超导金属线",
-  "statusbar.createaddition.wire.requires_superconducting": "需要超导线缆连接"
+  "statusbar.createaddition.wire.requires_superconducting": "需要超导线缆连接",
+  "death.attack.createdelightcore.radiation": "%1$s因辐射而浑身溃烂",
+  "death.attack.createdelightcore.radiation.player": "%1$s 在与 %2$s 战斗时因辐射而死"
 }
