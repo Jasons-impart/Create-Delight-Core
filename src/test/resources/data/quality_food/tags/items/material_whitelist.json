@@ -66,6 +66,10 @@
     "brewinandchewin:dread_nog",
     "brewinandchewin:glittering_grenadine",
     "youkaishomecoming:scarlet_mist",
-    "fruitsdelight:bellini_cocktail"
+    "fruitsdelight:bellini_cocktail",
+    {
+      "id": "northeast_china_delight:vinegar",
+      "required": false
+    }
   ]
 }
