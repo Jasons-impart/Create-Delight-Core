@@ -824,13 +824,46 @@ public class TavernFluidOutputGameTests {
         helper.assertTrue(CocktailEffectHelper.collectFromStorage(iceOnly).effects().isEmpty(),
                 "Ice alone must not contribute cocktail effects");
 
-        // 2. Native FoodProperties path: rotten flesh guarantees a non-alcohol MobEffect entry (HUNGER).
+        // 2. Native FoodProperties path: DIAMOND-graded item must still yield unscaled base effects (no double QF scaling).
+        ItemStack plainApple = new ItemStack(Items.GOLDEN_APPLE);
+        var baseRegen = plainApple.getItem().getFoodProperties(plainApple, null).getEffects().stream()
+                .map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == MobEffects.REGENERATION).findFirst().orElseThrow(AssertionError::new);
+        int baseRegenSec = Math.max(1, baseRegen.getDuration() / 20);
+        int baseRegenAmp = baseRegen.getAmplifier();
+
+        ItemStack diamondApple = new ItemStack(Items.GOLDEN_APPLE);
+        QualityUtils.applyQuality(diamondApple, Quality.DIAMOND);
+        var qfScaledRegen = diamondApple.getItem().getFoodProperties(diamondApple, null).getEffects().stream()
+                .map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == MobEffects.REGENERATION).findFirst().orElseThrow(AssertionError::new);
+        helper.assertTrue(qfScaledRegen.getDuration() != baseRegen.getDuration()
+                        || qfScaledRegen.getAmplifier() != baseRegen.getAmplifier(),
+                "Precondition: QF ItemMixin must scale getFoodProperties for DIAMOND golden apple");
+
         ItemStackHandler foodStorage = new ItemStackHandler(3);
-        foodStorage.setStackInSlot(0, new ItemStack(Items.ROTTEN_FLESH));
+        foodStorage.setStackInSlot(0, diamondApple);
         foodStorage.setStackInSlot(1, new ItemStack(Items.ICE));
         var foodData = CocktailEffectHelper.collectFromStorage(foodStorage);
-        helper.assertTrue(foodData.effects().stream().anyMatch(entry -> entry.effect() == MobEffects.HUNGER && entry.duration() == 30),
-                "External item FoodProperties effect must be collected unscaled in seconds: " + foodData.effects());
+        helper.assertTrue(foodData.effects().stream().anyMatch(entry -> entry.effect() == MobEffects.REGENERATION
+                        && entry.duration() == baseRegenSec && entry.amplifier() == baseRegenAmp),
+                "External DIAMOND item FoodProperties must be collected unscaled (" + baseRegenSec + "s, amp " + baseRegenAmp
+                        + "), got: " + foodData.effects());
+
+        ItemStack foodCocktail = new ItemStack(ModItems.SIGNATURE_COCKTAIL.get());
+        SignatureCocktailBlockItem.setEffects(foodCocktail, CocktailEffectHelper.mergeEffects(foodData.effects()));
+        foodCocktail = TavernQuality.qualify(foodCocktail, Quality.DIAMOND);
+        var expectedFoodRegen = FoodUtils.handleFoodProperties(foodCocktail, new FoodProperties.Builder()
+                .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, (int) (baseRegenSec * 1.2F) * 20, baseRegenAmp), 1.0F)
+                .build()).getEffects().get(0).getFirst();
+        var actualFoodRegen = TavernQuality.effects(foodCocktail).stream()
+                .map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == MobEffects.REGENERATION).findFirst().orElse(null);
+        helper.assertTrue(actualFoodRegen != null
+                        && actualFoodRegen.getDuration() == expectedFoodRegen.getDuration()
+                        && actualFoodRegen.getAmplifier() == expectedFoodRegen.getAmplifier(),
+                "Signature cocktail from DIAMOND FoodProperties must scale once: actual=" + actualFoodRegen
+                        + ", expected=" + expectedFoodRegen);
 
         // 3. AlcoholDrinks profile path: unscaled bonus + native tooltip effect + slightly_tipsy marker (no duplicate drunk).
         String extId = ForgeRegistries.ITEMS.containsKey(id("youkaishomecoming:daiginjo"))
