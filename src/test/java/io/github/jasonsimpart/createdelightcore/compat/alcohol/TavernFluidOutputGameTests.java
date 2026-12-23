@@ -3,12 +3,15 @@ package io.github.jasonsimpart.createdelightcore.compat.alcohol;
 import com.github.ysbbbbbb.kaleidoscopetavern.block.brew.BarrelBlock;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.BarrelBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.DrinkBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.mixology.ShakerBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.BarrelRecipe;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
+import com.mojang.authlib.GameProfile;
 import de.cadentem.quality_food.core.Quality;
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
+import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsCreateRules;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelAccess;
 import io.github.jasonsimpart.createdelightcore.compat.kaleidoscopetavern.TavernBarrelBatch;
@@ -32,10 +35,13 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -45,6 +51,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @GameTestHolder(CreateDelightCore.MODID)
 @PrefixGameTestTemplate(false)
@@ -69,6 +77,10 @@ public class TavernFluidOutputGameTests {
                 ItemFluidContainers.register("minecraft:cookie", CIDER_FLUID, 250, GLASS);
                 // Legacy facade registration shares the canonical content.fluid registry without granting barrel eligibility.
                 io.github.jasonsimpart.createdelightcore.compat.alcohol.ItemFluidContainers.register("minecraft:pumpkin_pie", CIDER_FLUID, 250, GLASS);
+                // 6.2.5 fixtures: external shaker base/mixer without crafting remainder, and NCD seasoning bottle.
+                ItemFluidContainers.register("minecraft:melon_slice", CIDER_FLUID, 250, GLASS);
+                ItemFluidContainers.register("minecraft:dried_kelp", CIDER_FLUID, 250, GLASS);
+                ItemFluidContainers.registerIfPresent("northeast_china_delight:vinegar", "kaleidoscope_tavern:grape_juice", 250, GLASS);
                 TavernBarrelFluidOutput.allowFixedOutput(CIDER_ITEM);
                 TavernBarrelFluidOutput.allowFixedOutput("minecraft:carrot");
                 TavernBarrelFluidOutput.allowFixedOutput("minecraft:golden_carrot");
@@ -293,6 +305,294 @@ public class TavernFluidOutputGameTests {
             closedRejected = true;
         }
         helper.assertTrue(closedRejected, "Legacy facade rejects new registrations after freeze");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void fixedHandlerQualityRecursionSafetyUnrelatedNbtAndSingleReturn(GameTestHelper helper) {
+        for (Quality quality : List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+            ItemStack bottle = TavernQuality.qualify(cider(), quality);
+            bottle.getOrCreateTag().putString("CustomTag", "keep-me");
+            CompoundTag before = bottle.save(new CompoundTag());
+
+            // Calling QFF applyEmptyingQuality against a FixedItemFluidHandler must not recurse infinitely.
+            FluidStack emptiedViaQff = QualityFoodFluidsCreateRules.applyEmptyingQuality(bottle, new FluidStack(ciderFluid(), 250));
+            helper.assertTrue(emptiedViaQff.getFluid() == ciderFluid() && emptiedViaQff.getAmount() == 250
+                            && QualityFoodFluidsApi.getQuality(emptiedViaQff) == quality
+                            && !emptiedViaQff.getOrCreateTag().contains("Producer")
+                            && !emptiedViaQff.getOrCreateTag().contains("CustomTag"),
+                    "QFF applyEmptyingQuality must avoid recursion and preserve exact quality without unrelated NBT for " + quality);
+
+            var handler = bottle.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+            helper.assertTrue(handler.getClass() == FixedItemFluidHandler.class,
+                    "Expected FixedItemFluidHandler for fixture bottle");
+            FluidStack held = handler.getFluidInTank(0);
+            helper.assertTrue(held.getFluid() == ciderFluid() && held.getAmount() == 250
+                            && QualityFoodFluidsApi.getQuality(held) == quality
+                            && (quality == Quality.NONE
+                                    ? !held.hasTag()
+                                    : held.hasTag() && held.getTag().getAllKeys().equals(Set.of(QualityFoodFluidsApi.FLUID_QUALITY_TAG))),
+                    "Exposed fluid carries only quality NBT for " + quality + ": " + held.getTag());
+
+            // Simulation, insufficient volume, and mismatched quality/NBT leave the bottle untouched.
+            Quality wrongQ = quality == Quality.GOLD ? Quality.IRON : Quality.GOLD;
+            FluidStack wrongQuality = QualityFoodFluidsApi.withQuality(new FluidStack(ciderFluid(), 250), wrongQ);
+            FluidStack wrongNbt = held.copy();
+            wrongNbt.getOrCreateTag().putString("different", "identity");
+            helper.assertTrue(handler.drain(0, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(-1, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(249, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(new FluidStack(held, 249), FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(wrongQuality, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(wrongNbt, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(null, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(250, FluidAction.SIMULATE).getAmount() == 250
+                            && handler.drain(300, FluidAction.SIMULATE).getAmount() == 250
+                            && handler.drain(held, FluidAction.SIMULATE).getAmount() == 250
+                            && bottle.save(new CompoundTag()).equals(before),
+                    "Invalid/insufficient/mismatched/simulated drains leave the bottle untouched for " + quality);
+
+            // Over-sized drain executes exactly one serving and returns one clean empty bottle.
+            FluidStack drained = handler.drain(300, FluidAction.EXECUTE);
+            helper.assertTrue(drained.getAmount() == 250 && QualityFoodFluidsApi.getQuality(drained) == quality
+                            && handler.getContainer().is(Items.GLASS_BOTTLE) && handler.getContainer().getCount() == 1
+                            && !handler.getContainer().hasTag(),
+                    "Over-sized drain returns one whole serving and one clean glass bottle for " + quality);
+
+            // Repeated drain, including after cap invalidation/revival, yields EMPTY and never returns a second bottle.
+            bottle.invalidateCaps();
+            bottle.reviveCaps();
+            var handlerAfterRevive = bottle.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+            helper.assertTrue(handlerAfterRevive == handler
+                            && handler.getFluidInTank(0).isEmpty()
+                            && handler.drain(250, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(held, FluidAction.EXECUTE).isEmpty()
+                            && handler.getContainer().is(Items.GLASS_BOTTLE)
+                            && handler.getContainer().getCount() == 1
+                            && !handler.getContainer().hasTag(),
+                    "Repeated drain after invalidateCaps/reviveCaps stays empty with one container for " + quality);
+
+            // Direct drain on stack count=2 is refused; FluidUtil empties one serving from the stack once.
+            ItemStack stacked = ItemStack.of(before).copyWithCount(2);
+            CompoundTag stackedBefore = stacked.save(new CompoundTag());
+            var stackedHandler = stacked.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+            helper.assertTrue(stackedHandler.drain(250, FluidAction.EXECUTE).isEmpty()
+                            && stackedHandler.drain(held, FluidAction.EXECUTE).isEmpty()
+                            && stacked.save(new CompoundTag()).equals(stackedBefore),
+                    "Direct drain refuses stacked containers without mutation for " + quality);
+
+            FluidTank tank = new FluidTank(1000);
+            var emptiedResult = FluidUtil.tryEmptyContainer(stacked, tank, 1000, null, true);
+            helper.assertTrue(emptiedResult.isSuccess()
+                            && tank.getFluidAmount() == 250
+                            && QualityFoodFluidsApi.getQuality(tank.getFluid()) == quality
+                            && emptiedResult.getResult().is(Items.GLASS_BOTTLE)
+                            && emptiedResult.getResult().getCount() == 1
+                            && !emptiedResult.getResult().hasTag(),
+                    "FluidUtil empties one serving from a stack into a tank and returns a clean empty bottle for " + quality);
+            var secondResult = FluidUtil.tryEmptyContainer(emptiedResult.getResult(), tank, 1000, null, true);
+            helper.assertTrue(!secondResult.isSuccess() && tank.getFluidAmount() == 250,
+                    "Emptying the returned empty bottle fails and adds no fluid or container for " + quality);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void shakerReturnsFixedContainerFallbackOnlyOnceAndRespectsQuality(GameTestHelper helper) {
+        var shakerBlock = ForgeRegistries.BLOCKS.getValue(id("kaleidoscope_tavern:shaker"));
+        var basePos = new BlockPos(0, 1, 0);
+        helper.setBlock(basePos, shakerBlock);
+        var baseShaker = (ShakerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(basePos));
+        var player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShakerFallbackTest"));
+
+        var melonItem = Items.MELON_SLICE;
+        var plainMelon = new ItemStack(melonItem);
+        helper.assertTrue(plainMelon.getCraftingRemainingItem().isEmpty() && TavernQuality.isShakerBase(plainMelon),
+                "Test fixture melon_slice must be a shaker base without native crafting remainder");
+        helper.assertTrue(!baseShaker.addIngredient(plainMelon, player) && plainMelon.getCount() == 1
+                        && player.getInventory().countItem(Items.GLASS_BOTTLE) == 0,
+                "Unqualified external base is rejected without consuming or returning a bottle");
+
+        var ironMelons = new ItemStack(melonItem, 2);
+        ironMelons.getOrCreateTag().putString("Producer", "shaker-fixture");
+        QualityUtils.applyQuality(ironMelons, Quality.IRON);
+        helper.assertTrue(baseShaker.addIngredient(ironMelons, player) && ironMelons.getCount() == 1
+                        && player.getInventory().countItem(Items.GLASS_BOTTLE) == 1,
+                "First iron serving from stack consumes one and returns one glass bottle via ItemFluidContainers fallback");
+        helper.assertTrue(baseShaker.addIngredient(ironMelons, player) && ironMelons.isEmpty()
+                        && player.getInventory().countItem(Items.GLASS_BOTTLE) == 2,
+                "Second iron serving consumes the last item and returns one glass bottle");
+
+        // Fill remaining slot then verify a rejected gold base returns no extra bottle.
+        var filler = new ItemStack(Items.POTION);
+        helper.assertTrue(baseShaker.addIngredient(filler, player) && filler.isEmpty()
+                        && player.getInventory().countItem(Items.GLASS_BOTTLE) == 3,
+                "Vanilla potion fills the last slot and returns exactly one glass bottle");
+        var extraGold = new ItemStack(melonItem);
+        QualityUtils.applyQuality(extraGold, Quality.GOLD);
+        helper.assertTrue(!baseShaker.addIngredient(extraGold, player) && extraGold.getCount() == 1
+                        && player.getInventory().countItem(Items.GLASS_BOTTLE) == 3,
+                "Full shaker rejects extra base without consuming or returning a bottle");
+
+        // Verify external mixer without crafting remainder returns exactly one glass bottle.
+        var mixerPos = new BlockPos(1, 1, 0);
+        helper.setBlock(mixerPos, shakerBlock);
+        var mixerShaker = (ShakerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(mixerPos));
+        var mixerPlayer = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShakerMixerTest"));
+        var kelp = new ItemStack(Items.DRIED_KELP);
+        helper.assertTrue(kelp.getCraftingRemainingItem().isEmpty() && TavernQuality.isShakerMixer(kelp),
+                "Test fixture dried_kelp must be a shaker mixer without native crafting remainder");
+        helper.assertTrue(mixerShaker.addIngredient(kelp, mixerPlayer) && kelp.isEmpty()
+                        && mixerPlayer.getInventory().countItem(Items.GLASS_BOTTLE) == 1,
+                "Unqualified external mixer is accepted and returns exactly one glass bottle via fallback");
+
+        // Dedicated single-return check for vanilla PotionItem.
+        var potionPos = new BlockPos(2, 1, 0);
+        helper.setBlock(potionPos, shakerBlock);
+        var potionShaker = (ShakerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(potionPos));
+        var potionPlayer = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ShakerPotionTest"));
+        var potion = new ItemStack(Items.POTION);
+        helper.assertTrue(potionShaker.addIngredient(potion, potionPlayer) && potion.isEmpty()
+                        && potionPlayer.getInventory().countItem(Items.GLASS_BOTTLE) == 1,
+                "Vanilla PotionItem must return exactly one glass bottle (never double-return)");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void seasoningBottlePreservesQualityAcrossPartialDrainRefillAndEmpty(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("northeast_china_delight")) {
+            helper.succeed();
+            return;
+        }
+        var vinegarItem = ForgeRegistries.ITEMS.getValue(id("northeast_china_delight:vinegar"));
+        var grapeJuice = ForgeRegistries.FLUIDS.getValue(id("kaleidoscope_tavern:grape_juice"));
+        var flowingGrapeJuice = ForgeRegistries.FLUIDS.getValue(id("kaleidoscope_tavern:flowing_grape_juice"));
+        helper.assertTrue(vinegarItem != null && grapeJuice != null && flowingGrapeJuice != null
+                        && flowingGrapeJuice.isSame(grapeJuice),
+                "NCD vinegar and grape_juice source/flowing fixtures must exist");
+
+        for (Quality quality : List.of(Quality.NONE, Quality.IRON, Quality.GOLD, Quality.DIAMOND)) {
+            ItemStack bottle = new ItemStack(vinegarItem);
+            bottle.getOrCreateTag().putString("Producer", "ncd-fixture");
+            bottle.getOrCreateTag().putString("CustomTag", "keep-me");
+            if (quality != Quality.NONE) QualityUtils.applyQuality(bottle, quality);
+            helper.assertTrue(QualityUtils.getQuality(bottle) == quality,
+                    "Vinegar fixture must accept quality " + quality);
+
+            FluidStack qffDrained = QualityFoodFluidsCreateRules.applyEmptyingQuality(bottle, new FluidStack(grapeJuice, 250));
+            helper.assertTrue(qffDrained.getFluid() == grapeJuice && qffDrained.getAmount() == 250
+                            && QualityFoodFluidsApi.getQuality(qffDrained) == quality,
+                    "QFF applyEmptyingQuality works without recursion on SeasoningBottleFluidHandler for " + quality);
+
+            var handler = bottle.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+            helper.assertTrue(handler.getClass() != FixedItemFluidHandler.class
+                            && handler.getFluidInTank(0).getFluid().isSame(grapeJuice)
+                            && handler.getFluidInTank(0).getAmount() == 250
+                            && QualityFoodFluidsApi.getQuality(handler.getFluidInTank(0)) == quality,
+                    "NCD vinegar keeps its native SeasoningBottleFluidHandler mapped to grape_juice for " + quality);
+
+            // Stacked containers (count=2) reject drain and fill without mutation.
+            ItemStack stacked = bottle.copyWithCount(2);
+            CompoundTag stackedBefore = stacked.save(new CompoundTag());
+            var stackedHandler = stacked.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+            FluidStack match50 = QualityFoodFluidsApi.withQuality(new FluidStack(grapeJuice, 50), quality);
+            helper.assertTrue(stackedHandler.drain(50, FluidAction.EXECUTE).isEmpty()
+                            && stackedHandler.drain(match50, FluidAction.EXECUTE).isEmpty()
+                            && stackedHandler.fill(match50, FluidAction.EXECUTE) == 0
+                            && stacked.save(new CompoundTag()).equals(stackedBefore),
+                    "Stacked seasoning bottles reject drain and fill for " + quality);
+
+            // Partial drain simulation has no side effect; execute preserves quality and unrelated NBT on item.
+            CompoundTag beforeDrain = bottle.save(new CompoundTag());
+            FluidStack sim100 = handler.drain(100, FluidAction.SIMULATE);
+            helper.assertTrue(sim100.getAmount() == 100 && QualityFoodFluidsApi.getQuality(sim100) == quality
+                            && bottle.save(new CompoundTag()).equals(beforeDrain),
+                    "Partial drain simulate leaves bottle untouched for " + quality);
+            FluidStack drained100 = handler.drain(100, FluidAction.EXECUTE);
+            helper.assertTrue(drained100.getAmount() == 100
+                            && drained100.getFluid().isSame(grapeJuice)
+                            && QualityFoodFluidsApi.getQuality(drained100) == quality
+                            && !drained100.getOrCreateTag().contains("Producer")
+                            && !drained100.getOrCreateTag().contains("CustomTag")
+                            && handler.getFluidInTank(0).getAmount() == 150
+                            && QualityFoodFluidsApi.getQuality(handler.getFluidInTank(0)) == quality
+                            && QualityUtils.getQuality(bottle) == quality
+                            && bottle.getOrCreateTag().getString("Producer").equals("ncd-fixture")
+                            && bottle.getOrCreateTag().getString("CustomTag").equals("keep-me"),
+                    "Partial drain 100 mB preserves quality and unrelated item NBT for " + quality);
+
+            // Mismatched quality, unrelated fluid NBT, and flowing variant with wrong quality are all rejected.
+            Quality wrongQ = quality == Quality.GOLD ? Quality.IRON : Quality.GOLD;
+            FluidStack wrongFluid = QualityFoodFluidsApi.withQuality(new FluidStack(grapeJuice, 50), wrongQ);
+            FluidStack wrongFlowingFluid = QualityFoodFluidsApi.withQuality(new FluidStack(flowingGrapeJuice, 50), wrongQ);
+            FluidStack extraFluidNbt = QualityFoodFluidsApi.withQuality(new FluidStack(grapeJuice, 50), quality);
+            extraFluidNbt.getOrCreateTag().putString("ExtraFluidTag", "nope");
+            helper.assertTrue(handler.drain(wrongFluid, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(wrongFlowingFluid, FluidAction.EXECUTE).isEmpty()
+                            && handler.drain(extraFluidNbt, FluidAction.EXECUTE).isEmpty()
+                            && handler.getFluidInTank(0).getAmount() == 150,
+                    "Mismatched quality, flowing wrong quality, and extra fluid NBT are rejected on drain for " + quality);
+
+            // Matching quality via flowing variant succeeds (50 mB drained -> 100 mB remaining).
+            FluidStack matchingFlowing = QualityFoodFluidsApi.withQuality(new FluidStack(flowingGrapeJuice, 50), quality);
+            FluidStack drainedFlowing = handler.drain(matchingFlowing, FluidAction.EXECUTE);
+            helper.assertTrue(drainedFlowing.getAmount() == 50
+                            && QualityFoodFluidsApi.getQuality(drainedFlowing) == quality
+                            && handler.getFluidInTank(0).getAmount() == 100,
+                    "Matching flowing variant drain succeeds for " + quality);
+
+            // Non-empty refill rejects mismatched quality (source & flowing); accepts matching quality up to capacity.
+            helper.assertTrue(handler.fill(wrongFluid, FluidAction.EXECUTE) == 0
+                            && handler.fill(wrongFlowingFluid, FluidAction.EXECUTE) == 0
+                            && handler.getFluidInTank(0).getAmount() == 100,
+                    "Non-empty bottle rejects mismatched refill quality (source and flowing) for " + quality);
+            CompoundTag beforeRefill = bottle.save(new CompoundTag());
+            helper.assertTrue(handler.fill(match50, FluidAction.SIMULATE) == 50
+                            && bottle.save(new CompoundTag()).equals(beforeRefill)
+                            && handler.fill(match50, FluidAction.EXECUTE) == 50
+                            && handler.getFluidInTank(0).getAmount() == 150,
+                    "Non-empty refill simulate/execute works for matching quality for " + quality);
+            FluidStack match200 = QualityFoodFluidsApi.withQuality(new FluidStack(grapeJuice, 200), quality);
+            helper.assertTrue(handler.fill(match200, FluidAction.EXECUTE) == 100
+                            && handler.getFluidInTank(0).getAmount() == 250,
+                    "Refill clamps at 250 mB capacity for " + quality);
+
+            // Drain remaining in two calls (100 mB then 200 mB): second yields 150 mB and turns into one clean glass bottle.
+            FluidStack firstPart = handler.drain(100, FluidAction.EXECUTE);
+            FluidStack finalPart = handler.drain(200, FluidAction.EXECUTE);
+            helper.assertTrue(firstPart.getAmount() == 100 && QualityFoodFluidsApi.getQuality(firstPart) == quality
+                            && finalPart.getAmount() == 150 && QualityFoodFluidsApi.getQuality(finalPart) == quality
+                            && handler.getContainer().is(Items.GLASS_BOTTLE)
+                            && handler.getContainer().getCount() == 1
+                            && !handler.getContainer().hasTag()
+                            && handler.drain(100, FluidAction.EXECUTE).isEmpty(),
+                    "Final draining preserves quality, returns one clean glass bottle, and never drains twice for " + quality);
+        }
+
+        // Empty bottle (Damage=250) with stale GOLD quality: simulate is side-effect free; IRON replaces; NONE clears.
+        ItemStack emptyIron = new ItemStack(vinegarItem);
+        emptyIron.setDamageValue(250);
+        QualityUtils.applyQuality(emptyIron, Quality.GOLD);
+        CompoundTag emptyBefore = emptyIron.save(new CompoundTag());
+        var emptyIronHandler = emptyIron.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+        FluidStack iron50 = QualityFoodFluidsApi.withQuality(new FluidStack(grapeJuice, 50), Quality.IRON);
+        helper.assertTrue(emptyIronHandler.fill(iron50, FluidAction.SIMULATE) == 50
+                        && emptyIron.save(new CompoundTag()).equals(emptyBefore)
+                        && emptyIronHandler.fill(iron50, FluidAction.EXECUTE) == 50
+                        && emptyIron.getDamageValue() == 200
+                        && QualityUtils.getQuality(emptyIron) == Quality.IRON,
+                "Empty seasoning bottle refill simulate is side-effect free and execute replaces stale GOLD with IRON");
+
+        ItemStack emptyNone = new ItemStack(vinegarItem);
+        emptyNone.setDamageValue(250);
+        QualityUtils.applyQuality(emptyNone, Quality.GOLD);
+        var emptyNoneHandler = emptyNone.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElseThrow(AssertionError::new);
+        FluidStack none50 = new FluidStack(grapeJuice, 50);
+        helper.assertTrue(emptyNoneHandler.fill(none50, FluidAction.EXECUTE) == 50
+                        && emptyNone.getDamageValue() == 200
+                        && QualityUtils.getQuality(emptyNone) == Quality.NONE
+                        && (emptyNone.getTag() == null || !emptyNone.getTag().contains(QualityUtils.QUALITY_TAG)),
+                "Empty seasoning bottle refilled with NONE fluid clears stale quality_food tag");
         helper.succeed();
     }
 

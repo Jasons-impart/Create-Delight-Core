@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.Objects;
+
 @Pseudo
 @Mixin(value = SeasoningBottleFluidHandler.class, remap = false)
 public abstract class SeasoningBottleFluidMixin {
@@ -44,18 +46,19 @@ public abstract class SeasoningBottleFluidMixin {
     @ModifyReturnValue(method = "getFluidInTank", at = @At("RETURN"))
     private FluidStack createdelightcore$showQuality(FluidStack fluid) {
         var rule = createdelightcore$seasoningRule(stack.getItem());
-        return rule != null && !fluid.isEmpty() && rule.fluid() == fluid.getFluid()
-                ? QualityFoodFluidsApi.withQuality(fluid, QualityUtils.getQuality(stack)) : fluid;
+        return rule != null && !fluid.isEmpty() && fluid.getFluid().isSame(rule.fluid())
+                ? QualityFoodFluidsApi.copyItemQualityToFluid(stack, fluid) : fluid;
     }
 
     @WrapMethod(method = "drain(ILnet/minecraftforge/fluids/capability/IFluidHandler$FluidAction;)Lnet/minecraftforge/fluids/FluidStack;")
     private FluidStack createdelightcore$keepDrainedQuality(int amount, FluidAction action, Operation<FluidStack> original) {
         var rule = createdelightcore$seasoningRule(stack.getItem());
         if (rule == null) return original.call(amount, action);
+        if (stack.getCount() != 1) return FluidStack.EMPTY;
 
         Quality quality = QualityUtils.getQuality(stack);
         FluidStack drained = original.call(amount, action);
-        return !drained.isEmpty() && rule.fluid() == drained.getFluid()
+        return !drained.isEmpty() && drained.getFluid().isSame(rule.fluid())
                 ? QualityFoodFluidsApi.withQuality(drained, quality) : drained;
     }
 
@@ -64,25 +67,37 @@ public abstract class SeasoningBottleFluidMixin {
     private void createdelightcore$requireMatchingQuality(FluidStack request, FluidAction action,
                                                            CallbackInfoReturnable<FluidStack> cir) {
         var rule = createdelightcore$seasoningRule(stack.getItem());
-        if (rule != null && !request.isEmpty() && rule.fluid() == request.getFluid()
-                && QualityFoodFluidsApi.getQuality(request) != QualityUtils.getQuality(stack)) {
+        if (rule == null) return;
+        if (stack.getCount() != 1) {
             cir.setReturnValue(FluidStack.EMPTY);
+            return;
+        }
+        if (request != null && !request.isEmpty() && request.getFluid().isSame(rule.fluid())) {
+            var expected = QualityFoodFluidsApi.copyItemQualityToFluid(stack, new FluidStack(rule.fluid(), 1));
+            if (!Objects.equals(request.getTag(), expected.getTag())) {
+                cir.setReturnValue(FluidStack.EMPTY);
+            }
         }
     }
 
     @WrapMethod(method = "fill")
     private int createdelightcore$keepFilledQuality(FluidStack resource, FluidAction action, Operation<Integer> original) {
         var rule = createdelightcore$seasoningRule(stack.getItem());
-        if (rule == null || resource.isEmpty() || rule.fluid() != resource.getFluid()) {
+        if (rule == null || resource == null || resource.isEmpty() || !resource.getFluid().isSame(rule.fluid())) {
             return original.call(resource, action);
         }
+        if (stack.getCount() != 1) return 0;
         Quality incoming = QualityFoodFluidsApi.getQuality(resource);
         boolean empty = SeasoningBottleItem.remainingMb(stack) <= 0;
         if (!empty && incoming != QualityUtils.getQuality(stack)) return 0;
         int filled = original.call(resource, action);
         if (empty && filled > 0 && action.execute()) {
             stack.removeTagKey(QualityUtils.QUALITY_TAG);
-            QualityUtils.applyQuality(stack, incoming);
+            if (incoming.level() > 0) {
+                QualityUtils.applyQuality(stack, incoming);
+            } else if (stack.getTag() != null && stack.getTag().isEmpty()) {
+                stack.setTag(null);
+            }
         }
         return filled;
     }

@@ -4,6 +4,7 @@
     {
       "id": "youkaishomecoming:sparrow_sake",
       "required": false
-    }
+    },
+    "minecraft:melon_slice"
   ]
 }
