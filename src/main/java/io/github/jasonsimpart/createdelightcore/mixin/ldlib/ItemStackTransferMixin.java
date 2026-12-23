@@ -41,13 +41,16 @@ public abstract class ItemStackTransferMixin implements DistinctItemStorage {
     // LDLib copy() 复制物品和过滤器，但丢失了 MBD2 匿名子类的 getSlotLimit。
     @Inject(method = "copy", at = @At("RETURN"), require = 1)
     private void createdelightcore$copyRules(CallbackInfoReturnable<ItemStackTransfer> cir) {
-        if (!createdelightcore$distinctItems && createdelightcore$copiedLimits == null) return;
         ItemStackTransfer source = (ItemStackTransfer) (Object) this;
-        int[] limits = new int[source.getSlots()];
-        for (int i = 0; i < limits.length; i++) limits[i] = source.getSlotLimit(i);
+        boolean hasCustomLimits = createdelightcore$copiedLimits != null || source.getClass() != ItemStackTransfer.class;
+        if (!createdelightcore$distinctItems && !hasCustomLimits) return;
         DistinctItemStorage copy = (DistinctItemStorage) cir.getReturnValue();
         copy.createdelightcore$setDistinctItems(createdelightcore$distinctItems);
-        copy.createdelightcore$setCopiedLimits(limits);
+        if (hasCustomLimits) {
+            int[] limits = new int[source.getSlots()];
+            for (int i = 0; i < limits.length; i++) limits[i] = source.getSlotLimit(i);
+            copy.createdelightcore$setCopiedLimits(limits);
+        }
     }
 
     @Inject(method = "getSlotLimit", at = @At("HEAD"), cancellable = true, require = 1)

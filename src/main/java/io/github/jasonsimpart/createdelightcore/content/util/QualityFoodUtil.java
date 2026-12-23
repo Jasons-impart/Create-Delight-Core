@@ -38,6 +38,18 @@ public class QualityFoodUtil {
                 QualityFoodFluidsApi.clearItemQuality(result.copy()));
     }
 
+    public static ItemStack stripQualityCopy(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
+        ItemStack copy = stack.copy();
+        if (copy.getTag() != null) {
+            copy.getTag().remove(QualityUtils.QUALITY_TAG);
+            if (copy.getTag().isEmpty()) {
+                copy.setTag(null);
+            }
+        }
+        return copy;
+    }
+
     public static void applyQuality(ItemStack stack, int count, double weight, @Nullable Player player) {
 
         if (count == 0) {

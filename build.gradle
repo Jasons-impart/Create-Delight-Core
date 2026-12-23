@@ -392,8 +392,13 @@ dependencies {
     testRuntimeOnly fg.deobf("curse.maven:irons-lib-1492763:8364892")
     testRuntimeOnly fg.deobf("curse.maven:player-animation-lib-658587:4587214")
     // quality food fluids — optional machine quality integrations
-    compileOnly files("${rootDir}/../mods/quality_food_fluids-1.20.1-0.1.6.jar")
-    testRuntimeOnly fg.deobf("createdelight.local:quality_food_fluids-1.20.1:0.1.6")
+    if (file("${rootDir}/../mods/quality_food_fluids-1.20.1-0.1.7.jar").isFile()) {
+        compileOnly files("${rootDir}/../mods/quality_food_fluids-1.20.1-0.1.7.jar")
+        testRuntimeOnly fg.deobf("createdelight.local:quality_food_fluids-1.20.1:0.1.7")
+    } else {
+        compileOnly fg.deobf("curse.maven:quality-food-fluids-1601403:10554031")
+        testRuntimeOnly fg.deobf("curse.maven:quality-food-fluids-1601403:10554031")
+    }
     //sol
     implementation fg.deobf("curse.maven:solapplepie-704584:4596285")
     implementation fg.deobf("curse.maven:solcarrot-277616:4650707")
