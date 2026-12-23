@@ -72,6 +72,14 @@ public final class TavernQuality {
         return stack.is(SHAKER_MIXERS);
     }
 
+    public static boolean isShakerIngredient(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(TagMod.COCKTAIL_INGREDIENT) || isShakerMixer(stack));
+    }
+
+    public static boolean requiresShakerQuality(ItemStack stack) {
+        return isShakerIngredient(stack) && !(stack.getItem() instanceof PotionItem) && Utils.isValidItem(stack);
+    }
+
     public static boolean isBarrelProduct(ItemStack stack) {
         return isQualityWine(stack) || stack.is(ModItems.VINEGAR.get());
     }

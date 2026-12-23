@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "minecraft:dried_kelp"
+    "minecraft:dried_kelp",
+    "minecraft:ice",
+    "minecraft:clay_ball",
+    {
+      "id": "farmersdelight:milk_bottle",
+      "required": false
+    }
   ]
 }

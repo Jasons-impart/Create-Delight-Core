@@ -24,7 +24,7 @@ public abstract class ShakerQualityMixin {
             target = "Lnet/minecraft/network/chat/Component;translatable(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;",
             remap = true))
     private String createdelightcore$explainIronRequirement(String message, @Local(argsOnly = true) ItemStack stack) {
-        return TavernQuality.isShakerBase(stack)
+        return TavernQuality.requiresShakerQuality(stack)
                 ? "tooltip.createdelightcore.tavern.shaker_requires_iron"
                 : message;
     }
@@ -34,7 +34,7 @@ public abstract class ShakerQualityMixin {
     private void createdelightcore$returnExternalContainer(ItemStack stack, LivingEntity entity,
                                                           CallbackInfoReturnable<Boolean> cir) {
         if (entity == null || entity.level().isClientSide) return;
-        if (!TavernQuality.isShakerBase(stack) && !TavernQuality.isShakerMixer(stack)) return;
+        if (!TavernQuality.isShakerIngredient(stack)) return;
         if (stack.getItem() instanceof IHasContainer || stack.getItem() instanceof PotionItem) return;
 
         // The shaker has accepted one serving, and the original stack has not been shrunk yet.

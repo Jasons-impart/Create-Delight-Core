@@ -3,6 +3,10 @@
   "values": [
     "youkaishomecoming:mio",
     "youkaishomecoming:mead",
+    {
+      "id": "youkaishomecoming:sparrow_sake",
+      "required": false
+    },
     "kaleidoscope_tavern:grape_juice",
     "kaleidoscope_tavern:flowing_grape_juice",
     "kaleidoscope_tavern:ice_grape_juice",
