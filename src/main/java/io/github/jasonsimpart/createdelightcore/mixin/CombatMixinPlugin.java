@@ -89,7 +89,8 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
                     && (!mixinClassName.endsWith("FixedBarrelJeiMixin") || decide(mixinClassName, "jei"))
                     && ((!mixinClassName.endsWith("DrinkFluidNameMixin")
                             && !mixinClassName.endsWith("DrinkFluidConversionsMixin")
-                            && !mixinClassName.contains(".CgtBarrel"))
+                            && !mixinClassName.contains(".CgtBarrel")
+                            && !mixinClassName.contains(".CgtShaker"))
                         || decide(mixinClassName, "creategearsandtavern"));
         }
         if (mixinClassName.contains(".mixin.youkaishomecoming.")) {

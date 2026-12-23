@@ -20,6 +20,7 @@
     "kaleidoscopetavern.BarrelTapParticlesMixin",
     "kaleidoscopetavern.CgtBarrelVisibilityMixin",
     "kaleidoscopetavern.CgtBarrelDrainMixin",
+    "kaleidoscopetavern.CgtShakerConversionsMixin",
     "kaleidoscopetavern.BottleQualityMixin",
     "kaleidoscopetavern.DrinkQualityMixin",
     "kaleidoscopetavern.DrinkBlockSplashQualityMixin",

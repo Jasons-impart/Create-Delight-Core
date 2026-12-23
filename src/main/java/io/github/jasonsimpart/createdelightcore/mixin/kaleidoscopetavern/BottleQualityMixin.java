@@ -28,10 +28,11 @@ public abstract class BottleQualityMixin {
 
     @Inject(method = "isValidForShaker", at = @At("HEAD"), cancellable = true)
     private static void createdelightcore$requireIron(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (TavernQuality.isShakerMixer(stack)) {
-            cir.setReturnValue(true);
-        } else if (TavernQuality.isShakerBase(stack)) {
+        if (!TavernQuality.isShakerIngredient(stack)) return;
+        if (TavernQuality.requiresShakerQuality(stack)) {
             cir.setReturnValue(QualityUtils.getQuality(stack).level() >= Quality.IRON.level());
+        } else {
+            cir.setReturnValue(true);
         }
     }
 
