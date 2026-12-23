@@ -8,7 +8,10 @@ import com.lowdragmc.lowdraglib.misc.ItemStackTransfer;
 import com.lowdragmc.lowdraglib.misc.ItemTransferList;
 import com.lowdragmc.lowdraglib.side.item.ItemTransferHelper;
 import com.lowdragmc.lowdraglib.side.item.forge.ItemTransferHelperImpl;
+import de.cadentem.quality_food.core.Quality;
+import de.cadentem.quality_food.util.QualityUtils;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
+import io.github.jasonsimpart.createdelightcore.content.util.QualityFoodUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -256,6 +259,173 @@ public class ItemTransferGameTests {
     @GameTest(template = "humidity_regulator_empty")
     public static void exportDropsRejectedRefundOnMachineSide(GameTestHelper helper) {
         checkExport(helper, true);
+    }
+
+    private static ItemStack goldApple(int count) {
+        ItemStack stack = new ItemStack(Items.APPLE, count);
+        QualityUtils.applyQuality(stack, Quality.GOLD);
+        return stack;
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void nonDistinctCopyPreservesCustomSlotLimitsAndFilter(GameTestHelper helper) {
+        ItemStackTransfer source = new ItemStackTransfer(2) {
+            @Override
+            public int getSlotLimit(int slot) {
+                return slot == 0 ? 1 : 12;
+            }
+        };
+        source.setFilter(stack -> !stack.is(Items.COAL));
+        helper.assertTrue(!CDItemTransfer.isDistinctItems(source), "Source must remain non-distinct");
+        ItemStackTransfer snap = CDItemTransfer.snapshot(source);
+        ItemStackTransfer snap2 = snap.copy();
+        helper.assertTrue(!CDItemTransfer.isDistinctItems(snap) && snap.getSlotLimit(0) == 1 && snap.getSlotLimit(1) == 12,
+                "Snapshot lost non-distinct custom slot limits");
+        helper.assertTrue(!CDItemTransfer.isDistinctItems(snap2) && snap2.getSlotLimit(0) == 1 && snap2.getSlotLimit(1) == 12,
+                "Second copy lost non-distinct custom slot limits");
+        helper.assertTrue(!snap.isItemValid(0, new ItemStack(Items.COAL)), "Snapshot lost filter");
+        helper.assertTrue(!CDItemTransfer.canInsertAll(source, List.of(new ItemStack(Items.COAL))),
+                "Filtered item must be rejected");
+        helper.assertTrue(!CDItemTransfer.canInsertAll(source, List.of(iron(14))),
+                "Amount exceeding combined custom limits (1 + 12 = 13) must be rejected");
+        helper.assertTrue(CDItemTransfer.canInsertAll(source, List.of(iron(1), iron(12))),
+                "Exact fit across custom limits must succeed");
+        helper.assertTrue(source.getStackInSlot(0).isEmpty() && source.getStackInSlot(1).isEmpty(),
+                "canInsertAll must not mutate source storage");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void moveSlotCoversEmptyFullPartialAndNoSideEffectOnReject(GameTestHelper helper) {
+        ItemStackTransfer source = new ItemStackTransfer(1);
+        ItemStackTransfer target = new ItemStackTransfer(1);
+        source.setStackInSlot(0, iron(20));
+
+        // 空仓全量搬运
+        CDItemTransfer.SlotMoveResult emptyMove = CDItemTransfer.moveSlot(source, 0, 20, target, false);
+        helper.assertTrue(emptyMove.extracted() == 20 && emptyMove.accepted() == 20
+                && emptyMove.refunded() == 0 && !emptyMove.hasUnreturnedRemainder()
+                && source.getStackInSlot(0).isEmpty() && ItemStack.matches(target.getStackInSlot(0), iron(20)),
+                "Empty target move mismatch");
+
+        // 满仓 0 搬运且无副作用
+        target.setStackInSlot(0, iron(64));
+        source.setStackInSlot(0, iron(10));
+        CDItemTransfer.SlotMoveResult fullMove = CDItemTransfer.moveSlot(source, 0, 10, target, true);
+        helper.assertTrue(fullMove.extracted() == 0 && fullMove.accepted() == 0 && !fullMove.hasUnreturnedRemainder()
+                && ItemStack.matches(source.getStackInSlot(0), iron(10))
+                && ItemStack.matches(target.getStackInSlot(0), iron(64)),
+                "Full target must reject with zero side effects");
+
+        // 部分容量：allowPartial=false 拒绝且源/目标不变
+        target.setStackInSlot(0, iron(58));
+        CDItemTransfer.SlotMoveResult rejectPartial = CDItemTransfer.moveSlot(source, 0, 10, target, false);
+        helper.assertTrue(rejectPartial.extracted() == 0 && rejectPartial.accepted() == 0
+                && ItemStack.matches(source.getStackInSlot(0), iron(10))
+                && ItemStack.matches(target.getStackInSlot(0), iron(58)),
+                "Non-partial move must reject partial capacity");
+
+        // 部分容量：allowPartial=true 精确搬运 6 个并守恒
+        CDItemTransfer.SlotMoveResult partialMove = CDItemTransfer.moveSlot(source, 0, 10, target, true);
+        helper.assertTrue(partialMove.extracted() == 6 && partialMove.accepted() == 6
+                && partialMove.refunded() == 0 && !partialMove.hasUnreturnedRemainder()
+                && ItemStack.matches(source.getStackInSlot(0), iron(4))
+                && ItemStack.matches(target.getStackInSlot(0), iron(64)),
+                "Partial move must conserve total items (4 + 64 = 68)");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void moveSlotWithTransformMatchesSimulatedNbt(GameTestHelper helper) {
+        // 场景 A：输出 9 槽满且含 54 个无星苹果，模拟使用去星副本应匹配并精确磨出 10 个
+        ItemStackTransfer source = new ItemStackTransfer(1);
+        ItemStackTransfer outputPlain = new ItemStackTransfer(9);
+        source.setStackInSlot(0, goldApple(64));
+        for (int i = 0; i < 8; i++) outputPlain.setStackInSlot(i, new ItemStack(Items.COBBLESTONE, 64));
+        outputPlain.setStackInSlot(8, new ItemStack(Items.APPLE, 54));
+
+        CDItemTransfer.SlotMoveResult movedPlain = CDItemTransfer.moveSlot(
+                source, 0, 64, outputPlain, QualityFoodUtil::stripQualityCopy, true);
+        helper.assertTrue(movedPlain.extracted() == 10 && movedPlain.accepted() == 10
+                && !movedPlain.hasUnreturnedRemainder()
+                && ItemStack.matches(outputPlain.getStackInSlot(8), new ItemStack(Items.APPLE, 64))
+                && QualityUtils.getQuality(outputPlain.getStackInSlot(8)) == Quality.NONE
+                && source.getStackInSlot(0).getCount() == 54
+                && QualityUtils.getQuality(source.getStackInSlot(0)) == Quality.GOLD,
+                "Plain output must accept exactly 10 stripped apples while preserving 54 gold apples in source");
+
+        // 场景 B：输出 9 槽满且含 54 个金星苹果，模拟使用去星副本必须判定不可堆叠且源槽金星完好
+        ItemStackTransfer sourceB = new ItemStackTransfer(1);
+        ItemStackTransfer outputGold = new ItemStackTransfer(9);
+        sourceB.setStackInSlot(0, goldApple(64));
+        for (int i = 0; i < 8; i++) outputGold.setStackInSlot(i, new ItemStack(Items.COBBLESTONE, 64));
+        outputGold.setStackInSlot(8, goldApple(54));
+
+        CDItemTransfer.SlotMoveResult movedGold = CDItemTransfer.moveSlot(
+                sourceB, 0, 64, outputGold, QualityFoodUtil::stripQualityCopy, true);
+        helper.assertTrue(movedGold.extracted() == 0 && movedGold.accepted() == 0
+                && !movedGold.hasUnreturnedRemainder()
+                && sourceB.getStackInSlot(0).getCount() == 64
+                && QualityUtils.getQuality(sourceB.getStackInSlot(0)) == Quality.GOLD
+                && outputGold.getStackInSlot(8).getCount() == 54
+                && QualityUtils.getQuality(outputGold.getStackInSlot(8)) == Quality.GOLD,
+                "Gold output must reject stripped apples with zero side effects");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void moveSlotRefundsOrReturnsRemainderOnMidExecutionCapacityDrop(GameTestHelper helper) {
+        // 情况 1：余量可退回源容器（且保持金星 NBT）
+        ItemStackTransfer target1 = new ItemStackTransfer(1);
+        ItemStackTransfer source1 = new ItemStackTransfer(2) {
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate, boolean notifyChanges) {
+                if (!simulate && slot == 0) target1.setStackInSlot(0, new ItemStack(Items.APPLE, 58));
+                return super.extractItem(slot, amount, simulate, notifyChanges);
+            }
+        };
+        source1.setStackInSlot(0, goldApple(64));
+        CDItemTransfer.SlotMoveResult res1 = CDItemTransfer.moveSlot(
+                source1, 0, 64, target1, QualityFoodUtil::stripQualityCopy, true);
+        helper.assertTrue(res1.extracted() == 64 && res1.accepted() == 6 && res1.refunded() == 58
+                && !res1.hasUnreturnedRemainder()
+                && ItemStack.matches(target1.getStackInSlot(0), new ItemStack(Items.APPLE, 64))
+                && source1.getStackInSlot(0).getCount() == 58
+                && QualityUtils.getQuality(source1.getStackInSlot(0)) == Quality.GOLD,
+                "Refunded remainder must restore original gold apples to source slot");
+
+        // 情况 2：源容器拒收退回，余量通过 unreturnedRemainder 返回并安全掉落
+        ItemStackTransfer target2 = new ItemStackTransfer(1);
+        ItemStackTransfer source2 = new ItemStackTransfer(1) {
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate, boolean notifyChanges) {
+                if (!simulate && slot == 0) target2.setStackInSlot(0, new ItemStack(Items.APPLE, 58));
+                return super.extractItem(slot, amount, simulate, notifyChanges);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, boolean notifyChanges) {
+                return stack;
+            }
+        };
+        source2.setStackInSlot(0, goldApple(64));
+        CDItemTransfer.SlotMoveResult res2 = CDItemTransfer.moveSlot(
+                source2, 0, 64, target2, QualityFoodUtil::stripQualityCopy, true);
+        helper.assertTrue(res2.extracted() == 64 && res2.accepted() == 6 && res2.refunded() == 0
+                && res2.unreturnedRemainder().getCount() == 58
+                && QualityUtils.getQuality(res2.unreturnedRemainder()) == Quality.GOLD
+                && source2.getStackInSlot(0).isEmpty()
+                && ItemStack.matches(target2.getStackInSlot(0), new ItemStack(Items.APPLE, 64)),
+                "Rejected refund must be returned as original gold apples in unreturnedRemainder");
+
+        BlockPos dropPos = helper.absolutePos(BARREL);
+        CDItemTransfer.dropRemainder(helper.getLevel(), dropPos, res2.unreturnedRemainder());
+        int dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(dropPos))
+                .stream().map(ItemEntity::getItem)
+                .filter(stack -> stack.is(Items.APPLE) && QualityUtils.getQuality(stack) == Quality.GOLD)
+                .mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(dropped == 58, "Dropped gold apples must equal unreturnedRemainder (58)");
+        helper.succeed();
     }
 
     private static void checkExport(GameTestHelper helper, boolean refuseAll) {
