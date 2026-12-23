@@ -23,6 +23,7 @@ import com.mrcrayfish.furniture.refurbished.compat.jei.categories.ToasterToastin
 import com.mrcrayfish.furniture.refurbished.compat.jei.categories.WorkbenchConstructingCategory;
 import com.mrcrayfish.furniture.refurbished.core.ModBlocks;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.fluids.transfer.EmptyingRecipe;
 import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder;
 import net.minecraft.tags.FluidTags;
@@ -111,6 +112,7 @@ public class CDJEI implements IModPlugin {
         updateSnowmanCoolerRecipes();
         updateBurnerRecipes();
         hideHiddenFluidFillingRecipes();
+        hideDuplicateVirtualFluidRecipes();
         hideFluidLogisticsFanCoolingCategory();
     }
 
@@ -271,6 +273,29 @@ public class CDJEI implements IModPlugin {
                 return !fluids.isEmpty() && fluids.stream().allMatch(stack -> stack.getFluid().is(HIDDEN_FLUIDS));
             }).toList();
             manager.hideRecipes(type, hiddenRecipes);
+        });
+    }
+
+    private static void hideDuplicateVirtualFluidRecipes() {
+        if (jeiRuntime == null) {
+            return;
+        }
+        var manager = jeiRuntime.getRecipeManager();
+        manager.getRecipeType(Create.asResource("draining"), EmptyingRecipe.class).ifPresent(type -> {
+            var all = manager.createRecipeLookup(type).get().toList();
+            var hidden = CreateFluidJeiDeduplicator.selectDuplicateVirtualEmptying(all);
+            if (!hidden.isEmpty()) {
+                manager.hideRecipes(type, hidden);
+                CreateDelightCore.LOGGER.info("Hid {} duplicate virtual Create draining recipe(s) in JEI", hidden.size());
+            }
+        });
+        manager.getRecipeType(Create.asResource("spout_filling"), FillingRecipe.class).ifPresent(type -> {
+            var all = manager.createRecipeLookup(type).get().toList();
+            var hidden = CreateFluidJeiDeduplicator.selectDuplicateVirtualFilling(all);
+            if (!hidden.isEmpty()) {
+                manager.hideRecipes(type, hidden);
+                CreateDelightCore.LOGGER.info("Hid {} duplicate virtual Create filling recipe(s) in JEI", hidden.size());
+            }
         });
     }
 
