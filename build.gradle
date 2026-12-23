@@ -329,8 +329,21 @@ tasks.register('craterFeatureGuardTest', JavaExec) {
     }
 }
 
+tasks.register('fluidBehaviorUnitTests', JavaExec) {
+    group = 'verification'
+    description = 'Tests slime bounce and radiation fluid helpers without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.content.fluid.FluidBehaviorUnitTests'
+    workingDir = layout.buildDirectory.dir('tmp/fluidBehaviorUnitTests').get().asFile
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
     dependsOn tasks.named('craterFeatureGuardTest')
+    dependsOn tasks.named('fluidBehaviorUnitTests')
 }
