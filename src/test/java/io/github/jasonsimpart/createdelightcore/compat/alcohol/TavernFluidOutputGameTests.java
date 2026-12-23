@@ -6,13 +6,17 @@ import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.DrinkBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.mixology.ShakerBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.BarrelRecipe;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.ShakerRecipe;
+import com.github.ysbbbbbb.kaleidoscopetavern.datamap.data.DrinkEffectData;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
+import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
+import com.github.ysbbbbbb.kaleidoscopetavern.util.CocktailEffectHelper;
 import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import de.cadentem.quality_food.core.Quality;
+import de.cadentem.quality_food.util.FoodUtils;
 import de.cadentem.quality_food.util.QualityUtils;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsApi;
 import io.github.createdelight.qualityfoodfluids.api.QualityFoodFluidsCreateRules;
@@ -32,6 +36,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,6 +57,7 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -800,6 +808,83 @@ public class TavernFluidOutputGameTests {
         ShakerItem.setStorage(shaker, storage);
         helper.assertTrue(handler.getFluidInTank(0).isEmpty(),
                 "Solid mixer ice exposes empty fluid safely");
+        helper.succeed();
+    }
+
+    @GameTest(template = "humidity_regulator_empty")
+    public static void signatureCocktailInheritsExternalAlcoholEffectsAndStandardDrunk(GameTestHelper helper) {
+        var slightlyTipsy = ForgeRegistries.MOB_EFFECTS.getValue(id("kaleidoscope_tavern:slightly_tipsy"));
+        var drunk = ForgeRegistries.MOB_EFFECTS.getValue(id("youkaishomecoming:drunk"));
+        helper.assertTrue(slightlyTipsy != null && drunk != null,
+                "Expected slightly_tipsy and drunk mob effects in GameTest runtime");
+
+        // 1. Control: ice alone produces no effects.
+        ItemStackHandler iceOnly = new ItemStackHandler(3);
+        iceOnly.setStackInSlot(0, new ItemStack(Items.ICE));
+        helper.assertTrue(CocktailEffectHelper.collectFromStorage(iceOnly).effects().isEmpty(),
+                "Ice alone must not contribute cocktail effects");
+
+        // 2. Native FoodProperties path: rotten flesh guarantees a non-alcohol MobEffect entry (HUNGER).
+        ItemStackHandler foodStorage = new ItemStackHandler(3);
+        foodStorage.setStackInSlot(0, new ItemStack(Items.ROTTEN_FLESH));
+        foodStorage.setStackInSlot(1, new ItemStack(Items.ICE));
+        var foodData = CocktailEffectHelper.collectFromStorage(foodStorage);
+        helper.assertTrue(foodData.effects().stream().anyMatch(entry -> entry.effect() == MobEffects.HUNGER && entry.duration() == 30),
+                "External item FoodProperties effect must be collected unscaled in seconds: " + foodData.effects());
+
+        // 3. AlcoholDrinks profile path: unscaled bonus + native tooltip effect + slightly_tipsy marker (no duplicate drunk).
+        String extId = ForgeRegistries.ITEMS.containsKey(id("youkaishomecoming:daiginjo"))
+                ? "youkaishomecoming:daiginjo" : "minecraft:beetroot";
+        var extItem = ForgeRegistries.ITEMS.getValue(id(extId));
+        AlcoholDrinks.registerDrink(extId, AlcoholDrinks.STANDARD_DURATION);
+        AlcoholDrinks.registerQualityBonus(extId, "minecraft:speed", 600, 0, false);
+        AlcoholDrinks.registerTooltipEffect(extId, "minecraft:night_vision", 400, 0);
+
+        ItemStack extDrink = new ItemStack(extItem);
+        QualityUtils.applyQuality(extDrink, Quality.DIAMOND);
+        ItemStackHandler extStorage = new ItemStackHandler(3);
+        extStorage.setStackInSlot(0, extDrink);
+        extStorage.setStackInSlot(1, new ItemStack(Items.ICE));
+
+        var collected = CocktailEffectHelper.collectFromStorage(extStorage);
+        long speedCount = collected.effects().stream().filter(entry -> entry.effect() == MobEffects.MOVEMENT_SPEED).count();
+        long nvCount = collected.effects().stream().filter(entry -> entry.effect() == MobEffects.NIGHT_VISION).count();
+        long tipsyCount = collected.effects().stream().filter(entry -> entry.effect() == slightlyTipsy).count();
+        long drunkCount = collected.effects().stream().filter(entry -> entry.effect() == drunk).count();
+        helper.assertTrue(speedCount == 1 && nvCount == 1 && tipsyCount == 1 && drunkCount == 0,
+                "Expected 1x unscaled SPEED, 1x NIGHT_VISION, 1x slightly_tipsy and 0x drunk, got: " + collected.effects());
+        helper.assertTrue(collected.effects().stream().anyMatch(entry -> entry.effect() == MobEffects.MOVEMENT_SPEED
+                        && entry.duration() == 30 && entry.amplifier() == 0),
+                "External companion effect must stay unscaled (30s, amp 0) before cocktail merge/scaling: " + collected.effects());
+        helper.assertTrue(collected.effects().stream().anyMatch(entry -> entry.effect() == MobEffects.NIGHT_VISION
+                        && entry.duration() == 20 && entry.amplifier() == 0),
+                "External tooltip effect must stay unscaled (20s, amp 0): " + collected.effects());
+
+        // Merge & apply GOLD quality on signature cocktail: verify single QF scaling and standardized drunk.
+        var merged = CocktailEffectHelper.mergeEffects(collected.effects());
+        ItemStack cocktail = new ItemStack(ModItems.SIGNATURE_COCKTAIL.get());
+        SignatureCocktailBlockItem.setEffects(cocktail, merged);
+        cocktail = TavernQuality.qualify(cocktail, Quality.GOLD);
+
+        var finalEffects = TavernQuality.effects(cocktail);
+        var expectedScaled = FoodUtils.handleFoodProperties(cocktail, new FoodProperties.Builder()
+                .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, (int) (30 * 1.2F) * 20, 0), 1.0F)
+                .effect(() -> new MobEffectInstance(MobEffects.NIGHT_VISION, (int) (20 * 1.2F) * 20, 0), 1.0F)
+                .build()).getEffects();
+        var actualSpeed = finalEffects.stream().map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == MobEffects.MOVEMENT_SPEED).findFirst().orElse(null);
+        var expectedSpeed = expectedScaled.stream().map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == MobEffects.MOVEMENT_SPEED).findFirst().orElse(null);
+        var actualDrunk = finalEffects.stream().map(com.mojang.datafixers.util.Pair::getFirst)
+                .filter(e -> e.getEffect() == drunk).findFirst().orElse(null);
+        helper.assertTrue(actualSpeed != null && expectedSpeed != null
+                        && actualSpeed.getDuration() == expectedSpeed.getDuration()
+                        && actualSpeed.getAmplifier() == expectedSpeed.getAmplifier(),
+                "Merged SPEED must be QF-scaled once for GOLD cocktail: actual=" + actualSpeed + ", expected=" + expectedSpeed);
+        helper.assertTrue(actualDrunk != null && actualDrunk.getAmplifier() == 1,
+                "Signature cocktail from external alcohol must apply standardized GOLD drunk (amp 1): " + actualDrunk);
+        helper.assertTrue(finalEffects.stream().noneMatch(p -> p.getFirst().getEffect() == slightlyTipsy),
+                "slightly_tipsy marker must be filtered out from final cocktail effects: " + finalEffects);
         helper.succeed();
     }
 
