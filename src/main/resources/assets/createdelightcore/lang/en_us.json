@@ -1043,5 +1043,7 @@
   "item.createaddition.superconducting_spool.tooltip.behaviour1": "Connects to _superconducting connectors_.",
   "item.createaddition.superconducting_spool.tooltip.behaviour2": "Will create a wire link between them, while retaining the _Empty Spool_.",
   "item.createaddition.superconducting_wire": "Superconducting Wire",
-  "statusbar.createaddition.wire.requires_superconducting": "This connection requires a superconducting wire"
+  "statusbar.createaddition.wire.requires_superconducting": "This connection requires a superconducting wire",
+  "death.attack.createdelightcore.radiation": "%1$s rotted away from radiation exposure",
+  "death.attack.createdelightcore.radiation.player": "%1$s was irradiated to death whilst fighting %2$s"
 }
