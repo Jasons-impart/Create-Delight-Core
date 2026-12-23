@@ -96,6 +96,30 @@ public final class AlcoholDrinks {
                 && profile.bonuses.stream().anyMatch(bonus -> bonus.scaling != Scaling.FIXED && bonus.create(stack) != null);
     }
 
+    public static boolean hasProfile(ItemStack stack) {
+        return profile(stack) != null;
+    }
+
+    /** Returns unscaled base companion/tooltip effects (excluding drunk) for signature cocktail mixing. */
+    public static List<MobEffectInstance> baseCompanionEffects(ItemStack stack) {
+        Profile profile = profile(stack);
+        if (profile == null) return List.of();
+        Map<MobEffect, MobEffectInstance> effects = new LinkedHashMap<>();
+        for (Bonus bonus : profile.bonuses) {
+            addBaseEffect(effects, bonus);
+        }
+        for (Bonus tooltip : profile.nativeTooltips) {
+            addBaseEffect(effects, tooltip);
+        }
+        return List.copyOf(effects.values());
+    }
+
+    private static void addBaseEffect(Map<MobEffect, MobEffectInstance> effects, Bonus bonus) {
+        MobEffect type = ForgeRegistries.MOB_EFFECTS.getValue(bonus.effect);
+        if (type == null || isDrunkEffect(type) || effects.containsKey(type)) return;
+        effects.put(type, new MobEffectInstance(type, bonus.duration, bonus.amplifier));
+    }
+
     public static List<String> sources() { return List.copyOf(PROFILES.keySet()); }
     public static List<String> fluids() { return List.copyOf(FLUIDS); }
 
