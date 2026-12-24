@@ -7,6 +7,7 @@ public final class ModIds {
     public static final String BAKERIES = "bakeries";
     public static final String BETTERCOMBAT = "bettercombat";
     public static final String BUTCHERCRAFT = "butchercraft";
+    public static final String COLLECTORS_REAP = "collectorsreap";
     public static final String CONSTRUCTION_WAND = "constructionwand";
     public static final String CURIOS = "curios";
     public static final String CMR = "cmr";

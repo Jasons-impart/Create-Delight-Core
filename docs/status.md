@@ -48,49 +48,50 @@
 | Ice and Fire 维度刷怪限制 | 旧 pack `prevent_summon.js` | 悚怖自然生成限火星，塞壬/海蛇限旧深海裂隙维度 | 已迁移 | Core 只做维度与 spawn type 否决：悚怖限 `northstar:mars`，塞壬/海蛇限 `createdelightcore:enceladus_dimension`；刷怪蛋、指令、召唤不拦截；永寒门（`createdelightcore:the_gate_of_eternal_cold`）的 Gate Pearl 只允许在 `northstar:mars` 使用，火星上的 Gateway 波次正常运行（其它 Gateway 不受影响）；IAF 结构/`SeaSerpentSpawnFeature` 的 `addFreshEntity` 走同一白名单。群系投放（海蛇/塞壬岛/陵墓 biome tag）属 pack 侧 datapack，不进 Core |
 | Lightman's Currency 币种链 | `MoneyUtil`, 旧 pack config | `moneyChain=main` 指向 CDC 钱币 | pack 侧 | `MasterCoinList.json` 属整合包配置，不进 Core；Core 只提供币物品和扣款兼容 |
 | ExtendedAE 动态无限源流体元件 | 当前 pack `startup_scripts/mods/ae2/eae/inf_cells.js` | 按存在的无限源流体动态注册 `createdelightcore:<fluid_id>_cell`，类型为 `extendedae:custom_infinity_cell` | pack 侧 / 待确认 | 当前仍留 KJS；不是旧 Core 项，也不是普通静态注册，迁入 CDC 需确认 ExtendedAE API |
-| 旧 MBD2 机器链 | PTTOD `ldlib/assets/mbd2`、`server_scripts/mbd2/*` / `mbd2_recipes/*` | MBD2 机器、UI、配方 schema 和运行时事件，包括 `mechanical_craft_encoder` | 迁移中 | 活动包已有 MBD2 21.0.6 / LDLib2 2.2.27；注册归 Core，整合配方归 pack。六种多方块及部件共 24 注册、8 配方类型已迁入；机械合成编码器等单方块机器仍在队列，不能标记整条机器链完成 |
-| Mechanical Craft Encoder | PTTOD `server_scripts/mbd2/mechanical_craft_encoder.js` | 红石触发后匹配 `create:mechanical_crafting` 配方并输出带 Create `PackageOrderWithCrafts` 的包裹 | 未迁移 | 属旧 MBD2 机器链；当前活动 pack 的 Applied Create 配方检测不到 `createdelightcore:mechanical_craft_encoder` 会直接跳过相关 pattern provider 配方 |
+| 旧 MBD2 机器链 | PTTOD `ldlib/assets/mbd2`、`server_scripts/mbd2/*` / `mbd2_recipes/*` | MBD2 机器、UI、配方 schema 和运行时事件，包括 `mechanical_craft_encoder` | 迁移中 | 活动包已有 MBD2 21.0.6 / LDLib2 2.2.27；注册归 Core，整合配方归 pack。六种多方块及部件与单方块机器共 37 注册、13 配方类型已迁入；`mechanical_craft_encoder` 和单方块机器均已迁移 |
+| Mechanical Craft Encoder | PTTOD `server_scripts/mbd2/mechanical_craft_encoder.js` | 红石触发后匹配 `create:mechanical_crafting` 配方并输出带 Create `PackageOrderWithCrafts` 的包裹 | 已迁移 | 1.21.1 实现见 `MbdCraftEncoder.java` / `MbdCompat.java` |
 | 掉落物报告 | `server/ItemEntityEvent`, `CDConfig.disableDropReport/itemThreshold/ignoreStackCount` | 每 5 分钟按区块统计掉落物，超过阈值给在线玩家发报告 | 已迁移 | 当前用 NeoForge server tick event；默认 `6000` tick，支持阈值、stack/entity 统计模式和最大报告区块数配置 |
 | TooltipEvent 燃料桶提示 | `event/TooltipEvent` | 旧代码中已注释，说明迁到 JEI，不再重复 tooltip | 不迁移 | 不应恢复；Jade/JEI 展示已覆盖 |
 | 纯配方 / 数据包平衡 | `data`, 旧 pack/KubeJS | 机器配方、订单、经济、隐藏原币、战利品等 | pack 侧 | 不塞 Core；Core 只承载必须 Java/能力/mixin 的行为 |
+| Collectors Reap 果丛右键崩溃防护 | `CDPR #30` | 孤立的果丛上半方块右键时 `useBush` 读取下层方块 `AGE` 抛出 `IllegalArgumentException` | 已处理 | 1.21.1 见 `mixin/collectorsreap/FruitBushBlockMixin`、`compat/collectorsreap/FruitBushBlockGuard`，由 `ModIds.COLLECTORS_REAP` 门控 |
 
 ## 剩余待办 / 待确认
 
 | 旧 Core 功能区 | 旧源码入口 | 旧行为 | 当前状态 | 备注 / 下一步 |
 | --- | --- | --- | --- | --- |
-| Mod 入口、配置、注册总线 | `CreateDelightCore`, `CDConfig` | 注册物品/方块/流体/配方/创物栏，挂 Forge 事件、网络、datagen；配置掉落报告、Waystones 钱、月壤概率、地表雕刻深度、Belt Grinder 黑名单 | 部分迁移 | 当前使用 NeoForge 正规 `DeferredRegister`；掉落报告、Waystones 钱、月壤概率、Belt Grinder 黑名单等已有等价配置，地表雕刻深度等仍未迁 |
+| Mod 入口、配置、注册总线 | `CreateDelightCore`, `CDConfig` | 注册物品/方块/流体/配方/创物栏，挂 Forge 事件、网络、datagen；配置掉落报告、Waystones 钱、月壤概率、地表雕刻深度、Belt Grinder 黑名单 | 部分迁移 | 当前使用 NeoForge 正规 `DeferredRegister`；掉落报告、Waystones 钱、月壤概率、Belt Grinder 黑名单等已有等价配置，地表雕刻深度（`SURFACE_CAVE_OPTIMIZATION_DEPTH`）已通过 `NoiseRouterDataMixin` / `ShallowCaveDensityFunction` 接入 |
 | 创造模式标签 | `CDCreativeTabs` | `food` / `fluid` / `coin` / `misc` 四个 tab | 部分迁移 | 当前有 CDC 创物栏/分类，但不必照搬旧 Registrate tab 结构 |
 | 自定义流体注册 | `CDFluids`, `SlimeFluidType`, `RadiationFluidType`, `DragonBloodFluidType` | 熔融金属、史莱姆类流体、核废料、虚拟 milkshake/grape juice 等 | 部分迁移 | 主要流体批次已迁入；`SlimeFluidType` / `RadiationFluidType` / `ModDamageTypes` 已于 2026-12-23 接到 `SLIME` / `FERROUSLIME` / `CHORUSSLIME` / `NUCLEAR_WASTE`。旧资源里还有部分仅贴图/未注册项需按活动包引用再定 |
 | 熔融金属遇水固化 | `MoltenMetalFluidInteraction`, `CMFluidsMixin` | 禁用 Create Metallurgy 默认流体交互，给 CDC/CM 熔融流体注册遇水变对应金属块/Scorchia | 已迁移 | 见 2026-09-21：`FluidInteractions` + `CMFluidsMixin`；缺可选方块时回落到 Create Metallurgy 炉渣/原石语义 |
 | 配方自动化忽略工具 | `CDRecipeTypes.shouldIgnoreInAutomation` | 按 Create automation ignore tag 或 `_manual_only` 判断 | 部分迁移 | 当前 Create/JEI 过滤已有部分实现；是否需要通用 API 待确认 |
-| 世界雕刻/地表限制 | `mixin/Minecraft/CarverMixin`, `NoiseChunkMixin`, `CDConfig.surfaceDepthLimit` | 按 surface depth 限制 carver/地形相关行为 | 未迁移 | 1.21.1 worldgen 改动大，需要单独验证目标和副作用 |
-| 玩家 tick 修正 | `mixin/Minecraft/PlayerMixin` | 玩家 tick 后执行旧兼容修正 | 待确认 | 需读需求/目标 mod 后再决定，不应盲迁 |
-| AE2 终端合成质量保留 | `mixin/ae2/*` | 修改 Crafting Terminal 输出/slot 行为，保留或修正 Quality Food NBT | 未迁移 | 当前只有 AE2 budding quartz 保护和 Spout 互动，和旧 AE2 终端 mixin 不是同一功能 |
-| Alex's Caves 酸/饱食袋兼容 | `mixin/alexscaves/*` | 改 Acid vaporize 放块逻辑；调整 Sack of Sating 参数 | 未迁移 | 需确认活动包是否还依赖旧平衡 |
-| Bakeries 嗅探兽掉种 | `mixin/bakeries/SnifferEventMixin` | 取消 Bakeries sniffer 掉种事件 | 未迁移 | 目标 mod 是否在 1.21.1 活动包存在待确认 |
+| 世界雕刻/地表限制 | `mixin/Minecraft/CarverMixin`, `NoiseChunkMixin`, `CDConfig.surfaceDepthLimit` | 按 surface depth 限制 carver/地形相关行为 | 已迁移（1.21.1 改密度函数实现） | 1.21.1 通过 `SURFACE_CAVE_OPTIMIZATION_DEPTH`、`NoiseRouterDataMixin`、`ShallowCaveDensityFunction` 实现 |
+| 玩家 tick 修正 | `mixin/Minecraft/PlayerMixin` | 玩家 tick 后执行旧兼容修正 | 已迁移 | 1.21.1 `PlayerMixin` 注入 `Player.aiStep`，处理 Curios 盲眼罩与腰带 `SackOfSatingItem` 喂食，由 Curios + IAF + Alex's Caves 门控 |
+| AE2 终端合成质量保留 | `mixin/ae2/*` | 修改 Crafting Terminal 输出/slot 行为，保留或修正 Quality Food NBT | 归属 Quality Food fork / Core 不包含 | 对齐 Quality Food fork 迁移边界，Core 只保留 AE2 budding quartz 保护和 Spout 互动 |
+| Alex's Caves 酸/饱食袋兼容 | `mixin/alexscaves/*` | 改 Acid vaporize 放块逻辑；调整 Sack of Sating 参数 | 已迁移 | 1.21.1 已有 `AcidFluidTypeMixin`、`SackOfSatingMixin`，以及 `PlayerMixin` 腰带喂食 |
+| Bakeries 嗅探兽掉种 | `mixin/bakeries/SnifferEventMixin` | 取消 Bakeries sniffer 掉种事件 | 已迁移 | 1.21.1 类名为 `BakeriesEventsMixin`，取消 `BakeriesEvents.onDropSeed` |
 | Butchercraft 事件 | `mixin/butchercraft/ButchercraftModEventsMixin` | 修改/取消 Butchercraft 特定事件 | 未迁移 | 待确认目标 mod/API |
 | Casualness Delight / Create Bicbit 深炸 | `mixin/casualness_delight/*`, `mixin/createbicbit/*` | 深炸锅/深炸配方输出参数修正 | 未迁移 | 待确认目标 mod 是否存在 |
-| Construction Wand | `mixin/constructionwand/WandUtilMixin` | 调整建筑魔杖放置逻辑 | 未迁移 | 待确认 |
-| Create Basin / Drain / Blaze Burner item shrink | `mixin/create/BasinRecipeMixin`, `ItemDrainCategoryMixin`, `BlazeBurnerBlockMixin` | Basin/Drain JEI 或配方处理修正；Blaze Burner 插入不直接 shrink 特定物品 | 部分迁移 | Create JEI 过滤与液体燃料链路已迁；Basin/Drain/物品 shrink 细项未逐项恢复 |
-| Create Central Kitchen harvester 扩展 | `content/contraption/...CreateDelightCoreHarvesterMovementBehaviorExtensions`, `VineryHarvesterMovementBehaviorExtensions` | 让 Create harvester 采 CDC 花簇和 Vinery 葡萄 | 部分迁移 | CDC 花簇主行为已迁；Vinery harvester 扩展未确认是否仍需要 |
+| Construction Wand | `mixin/constructionwand/WandUtilMixin` | 调整建筑魔杖放置逻辑 | 已迁移 | 1.21.1 已有 `WandUtilMixin`，由 Construction Wand + Quality Food 门控 |
+| Create Basin / Drain / Blaze Burner item shrink | `mixin/create/BasinRecipeMixin`, `ItemDrainCategoryMixin`, `BlazeBurnerBlockMixin` | Basin/Drain JEI 或配方处理修正；Blaze Burner 插入不直接 shrink 特定物品 | 部分迁移 | `BlazeBurnerBlockMixin` 与 `ItemDrain*`（`ItemDrainCategoryMixin` / `ItemDrainOutputsMixin` / `ItemDrainBlockOutputsMixin` / `FluidHelperOutputsMixin`）已迁移；仅 `BasinRecipeMixin` 在 Core 中缺席，Quality Food 盆配方逻辑归 Quality Food fork |
+| Create Central Kitchen harvester 扩展 | `content/contraption/...CreateDelightCoreHarvesterMovementBehaviorExtensions`, `VineryHarvesterMovementBehaviorExtensions` | 让 Create harvester 采 CDC 花簇和 Vinery 葡萄 | 已迁移 | 1.21.1 在 `ModCommonEvents` 注册 `FlowerClusterHarvesterBehaviour` 与 `VineryHarvesterBehaviour` |
 | Vinery 发酵桶替换 | Vinery fermentation barrel / BlockEntity 交互链 | 旧链路依赖 Vinery 自带发酵桶完成葡萄酒发酵 | 计划重做 | 干掉 Vinery 发酵桶依赖；不继续补它的桶兼容，改用 CDC 自己的发酵流程。实现方向是直接飞 Vinery barrel BlockEntity：配方、进度、输入/输出、自动化接口和展示都落到 CDC 侧，Vinery 只作为物品/流体来源或可选数据兼容 |
-| Create Metallurgy 兼容 | `compat/createmetallurgy/backport/*`, `mixin/createmetallurgy/*` | Crucible alloying backport、gauge cache、Belt Grinder 黑名单、禁默认流体交互 | 部分迁移 | 当前基础 mixin、Belt Grinder 黑名单、JEI 修正已迁；合金 backport/遇水固化未全量恢复 |
-| Create Utilities Void Battery | `mixin/CU/VoidBatteryMixin` | 改 Void Battery 容量/输入/输出参数 | 未迁移 | 待确认 Create Utilities 版本和 pack 是否需要 |
+| Create Metallurgy 兼容 | `compat/createmetallurgy/backport/*`, `mixin/createmetallurgy/*` | Crucible alloying backport、gauge cache、Belt Grinder 黑名单、禁默认流体交互 | 已迁移（运行态验收待做） | 1.21.1 已有 `CrucibleAlloyingMixin`、`CrucibleGaugeCacheMixin`、`FoundryBasinRecipeMixin`、`BeltGrinderBlockEntityMixin`、`CMFluidsMixin`、`CreateMetallurgyJEIMixin`、`AlloyingBackportLogic` |
+| Create Utilities Void Battery | `mixin/CU/VoidBatteryMixin` | 改 Void Battery 容量/输入/输出参数 | 已迁移 | 1.21.1 已有 `VoidBatteryMixin` |
 | Display Delight 盘子交互 | `mixin/displaydelight/InterationManagerMixin` | 裸手取放物品时保留/修正 NBT 或容器逻辑 | 未迁移 | 待确认 |
-| Ecliptic Seasons 作物生长倍率 / 探测器显示 | CDC `client/eclipticseasons/*`; Quality Food fork `compat/EclipticSeasonsCompat`; 旧 `content/util/EclipticSeasonsUtil`, `mixin/eclipticseason/*` | Growth Detector 粒子显示；玩家采收品质概率按季节生长倍率修正 | 部分迁移 | 客户端探测器显示已在 CDC；Quality Food fork 已按 CDPR 的 Ecliptic Seasons 0.13.9.1 实际 API 恢复玩家采收倍率，并处理甘蔗/番茄藤基部定位。旧自动化倍率与品质上限依赖尚未迁入 1.21.1 的生命质品质收割控制器，待该 CDC 功能迁移时通过兼容接口接入，不能孤立搬入 fork |
+| Ecliptic Seasons 作物生长倍率 / 探测器显示 | CDC `client/eclipticseasons/*`; Quality Food fork `compat/EclipticSeasonsCompat`; 旧 `content/util/EclipticSeasonsUtil`, `mixin/eclipticseason/*` | Growth Detector 粒子显示；玩家采收品质概率按季节生长倍率修正 | 部分迁移 | 客户端探测器显示已在 CDC；Quality Food fork 已按 CDPR 的 Ecliptic Seasons 0.13.9.1 实际 API 恢复玩家采收倍率，并处理甘蔗/番茄藤基部定位。Core 已包含 `QualityCropGrowth*` 与 `QualityHarvestControllerBlockEntity` / `LifeMatterInjectorBlockEntity` / `QualityHarvestAutomationContext` / `ContraptionActorMixin`，自动化倍率与品质上限接入待整合包运行态验收 |
 | Farmer's Delight 派生配方/采收质量 | `mixin/farmersdelight/*` | 取消 DoughRecipeMaker 默认配方；蘑菇菌落/番茄右键收获时设置 Quality Food 上下文 | 未迁移 | 纯配方应 pack 侧；质量上下文如要恢复需连 Quality Food 一起做 |
 | Fruits Delight 质量传播 | Quality Food fork `util/FruitsDelightTreeQualityContext`, `mixin/fruitsdelight/*`, `mixin/l2harvester/*`; 旧 Core 同名实现 | 果树/树叶/果丛/榴莲掉落携带 Quality Food 品质，树苗品质传到果树 | 已在 Quality Food fork 实现 / 启动注入通过 | 已完成标签桥、右键收获、树苗生成树块、双层果丛、L2Harvester 和榴莲 falling block 品质传播；CDPR 整包启动无相关注入错误，仍需实际行为测试 |
 | FTB Ultimine 质量传播 | Quality Food fork `mixin/ftbultimine/*`; 旧 Core `mixin/ftbultimine/*` | 连锁右键收获作物时记录 harvest context，给 `ItemCollector` 收集的掉落物应用 Quality Food | 已在 Quality Food fork 实现 / 启动注入通过 | 已适配 `ftb-ultimine-neoforge-2101.1.13.jar` 新包名与调用链；CDPR 整包启动无相关注入错误，仍需实际连锁收获测试 |
 | Functional Storage 压缩抽屉 | `mixin/functionalstorage/CompactingUtilMixin` | 查找压缩/解压配方时保留或规范 ItemStack NBT | 未迁移 | 待确认是否仍影响钱币/品质物品 |
-| Ice and Fire 装备判定 | `mixin/IAF/*` | Gorgon blindfold / Siren earplugs 支持更多装备来源 | 未迁移 | 目标 API 改动大，待确认 |
+| Ice and Fire 装备判定 | `mixin/IAF/*` | Gorgon blindfold / Siren earplugs 支持更多装备来源 | 已迁移 | 1.21.1 已有 `GorgonEntityMixin`、`SirenEntityMixin`，由 Ice and Fire + Curios 门控 |
 | My Nether's Delight 收获质量 | `mixin/mynethersdelight/*` | Powdery Cane/Cannon 右键收获设置 Quality Food 上下文 | 未迁移 | 依赖 Quality Food 迁移决策 |
 | Neapolitan 收获/JEI | `mixin/neapolitan/*` | Mint/Strawberry 收获质量上下文；取消 Neapolitan JEI runtime hook | 未迁移 | 待确认目标 mod 和 JEI 问题是否仍存在 |
-| Quality Food 核心兼容 | CDPR fork `/home/halo/gitRepo/JSI/quality_food_j`; CDC `compat/qualityfood/*`, `QualityAbsorberItem`; 旧 `content/util/QualityFood*`, `mixin/quality_food/*` | Quality Food 的采收、合成和机器品质传播归 fork；`quality_absorber`、生物掉落清理和 Lightman's Currency 兑换仍属于 CDC | 核心迁移完成 / 待行为测试 | `BlockDataMixin` 不迁（2.3.6 原生实现更正确）；`SpecialContainerMixin` 已改为 fork 直接修复；严格配方规则、成熟度、多格作物、季节倍率及活动模组兼容均已落地。Sophisticated Core 1.4.36/1.4.54 双签名兼容已通过 CDPR 启动验证。旧 1.20.1 生命质自动收割系统不在当前 1.21.1 分支，本轮不列为 Quality Food 待办 |
+| Quality Food 核心兼容 | CDPR fork `/home/halo/gitRepo/JSI/quality_food_j`; CDC `compat/qualityfood/*`, `QualityAbsorberItem`; 旧 `content/util/QualityFood*`, `mixin/quality_food/*` | Quality Food 的采收、合成和机器品质传播归 fork；`quality_absorber`、生物掉落清理和 Lightman's Currency 兑换仍属于 CDC | 核心迁移完成 / 待行为测试 | `BlockDataMixin` 不迁（2.3.6 原生实现更正确）；`SpecialContainerMixin` 已改为 fork 直接修复；严格配方规则、成熟度、多格作物、季节倍率及活动模组兼容均已落地。Sophisticated Core 1.4.36/1.4.54 双签名兼容已通过 CDPR 启动验证。Core 已包含生命质自动收割基础（`content/quality/harvest/*`、`ContraptionActorMixin`） |
 | Ratatouille 机器输出质量 | Quality Food fork `mixin/ratatouille/*`; 旧 Core 同名实现 | 烤箱、挤压盆、脱粒机输出时保留/应用 Quality Food 品质 | 已在 Quality Food fork 实现 / 启动注入通过 | 已按 `create_ratatouille-1.21.1-1.4.0.jar` 实际字节码适配 Data Component 品质传播；首次启动发现挤压盆 `WrapOperation` 接收者签名过宽，改为 `ModifyArg` 后复测启动无注入错误。旧 `SqueezingRecipeMixin` 是流体数量匹配修复，不属于 Quality Food，继续留在 CDC 迁移范围 |
 | Refurbished Furniture 烹饪输出质量 | Quality Food fork `mixin/refurbished_furniture/*`; 旧 Core 同名实现 | 平底锅/炉灶完成烹饪时处理输出品质 | 已在 Quality Food fork 实现 / 启动注入通过 | 已按 `refurbished_furniture-neoforge-1.21.1-1.0.22.jar` 实际字节码适配平底锅和炉灶；CDPR 整包启动无相关注入错误，仍需实际烹饪测试 |
 | Spice of Life Apple Pie / Carrot | `mixin/solapplepie/*`, `mixin/solcarrot/*` | 修改食物列表/收益更新，避免与特定玩家 capability 或空数据冲突 | 未迁移 | 待确认这些 mod 是否仍在活动包 |
 | Trail & Tales Delight | `mixin/trailandtalesdelight/*` | Budding Lantern Fruit 收获质量上下文 | 未迁移 | 依赖 Quality Food 迁移决策 |
-| Trader Fresh | `mixin/trader_fresh/RestockEventHandlerMixin` | 修改村民补货交互逻辑 | 未迁移 | 待确认目标 mod |
+| Trader Fresh | `mixin/trader_fresh/RestockEventHandlerMixin` | 修改村民补货交互逻辑 | 已迁移 | 1.21.1 路径为 `traderefresh/RestockEventHandlerMixin`，由 `ModIds.TRADE_REFRESH` 门控 |
 | TrueUUID | `mixin/trueuuid/SkinRefreshHandlerMixin` | 修改/取消皮肤刷新处理 | 未迁移 | 待确认目标 mod 是否存在 |
 | Datagen/lang/tag/loot 生成 | `data/*`, `CDRegistrateTags` | 旧 Registrate datagen、中文 lang provider、实体/damage type/provider | 部分迁移 | 当前资源手写/NeoForge datagen 混合；只按 1.21.1 需要保留 |
 | OptiFine CIT 钱币贴图 | `assets/.../textures/optifine/cit` | 钱币随机/变体 CIT 资源 | 待确认 | 当前 1.21.1 pack 是否使用 OptiFine/CIT Resewn 未确认；通常偏 pack 资源 |
