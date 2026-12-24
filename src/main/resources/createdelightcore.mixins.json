@@ -25,6 +25,7 @@
     "alexscaves.BeholderEyeEntityMixin",
     "alexsmobs.BaldEagleChunkTicketMixin",
     "bakeries.BakeriesEventsMixin",
+    "collectorsreap.FruitBushBlockMixin",
     "constructionwand.WandUtilMixin",
     "createutilities.VoidBatteryMixin",
     "traderefresh.RestockEventHandlerMixin",

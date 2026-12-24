@@ -28,6 +28,7 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(MIXIN_ROOT + "alexscaves.", ModIds.ALEXSCAVES),
             Rule.forPackage(MIXIN_ROOT + "alexsmobs.", ModIds.ALEXSMOBS),
             Rule.forPackage(MIXIN_ROOT + "bakeries.", ModIds.BAKERIES),
+            Rule.forPackage(MIXIN_ROOT + "collectorsreap.", ModIds.COLLECTORS_REAP),
             Rule.forPackage(MIXIN_ROOT + "constructionwand.", ModIds.CONSTRUCTION_WAND, ModIds.QUALITY_FOOD),
             Rule.forPackage(MIXIN_ROOT + "createutilities.", ModIds.CREATE_UTILITIES),
             Rule.forPackage(MIXIN_ROOT + "traderefresh.", ModIds.TRADE_REFRESH),
