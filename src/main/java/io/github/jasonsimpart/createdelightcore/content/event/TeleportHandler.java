@@ -3,7 +3,6 @@ package io.github.jasonsimpart.createdelightcore.content.event;
 import io.github.jasonsimpart.createdelightcore.CDConfig;
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
 import io.github.jasonsimpart.createdelightcore.content.util.MoneyUtil;
-import io.github.lightman314.lightmanscurrency.api.money.MoneyAPI;
 import io.github.lightman314.lightmanscurrency.api.money.value.MoneyValue;
 import net.blay09.mods.waystones.api.WaystoneTeleportEvent;
 import net.minecraft.world.entity.Entity;
@@ -36,12 +35,9 @@ public class TeleportHandler {
                 if (player.getAbilities().instabuild) {
                     return;
                 }
-                // 计算传送费用并判断余额是否足以支付传送费用
+                // 计算传送费用并原子扣款，失败则取消传送
                 MoneyValue moneyCost = MoneyUtil.baseCoinNumberToCoinValue(CDConfig.teleportCost * event.getXpCost());
-                boolean canAfford = MoneyUtil.playerCanAfford(player, moneyCost);
-                // 执行消费或取消传送
-                if (canAfford) {
-                    MoneyAPI.getApi().GetPlayersMoneyHandler(player).extractMoney(moneyCost, false);
+                if (MoneyUtil.extractPlayerMoney(player, moneyCost)) {
                     event.setXpCost(0);
                 } else {
                     event.setCanceled(true);
