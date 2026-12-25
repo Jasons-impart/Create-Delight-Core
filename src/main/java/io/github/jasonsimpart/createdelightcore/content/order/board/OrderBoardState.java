@@ -9,7 +9,6 @@ import io.github.jasonsimpart.createdelightcore.content.order.data.OrderDataMana
 import io.github.jasonsimpart.createdelightcore.content.order.data.OrderDraftSealData;
 import io.github.jasonsimpart.createdelightcore.content.order.data.OrderMarketSaturationData;
 import io.github.jasonsimpart.createdelightcore.content.util.MoneyUtil;
-import io.github.lightman314.lightmanscurrency.api.money.MoneyAPI;
 import io.github.lightman314.lightmanscurrency.api.money.value.MoneyValue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -128,8 +127,9 @@ public final class OrderBoardState {
             return new RerollResult(current, false,
                     Component.translatable("createdelightcore.order_board.reroll_unavailable"));
         }
-        if (!player.getAbilities().instabuild) {
-            MoneyAPI.getApi().GetPlayersMoneyHandler(player).extractMoney(moneyCost, false);
+        if (!player.getAbilities().instabuild && !MoneyUtil.extractPlayerMoney(player, moneyCost)) {
+            return new RerollResult(current, false,
+                    Component.translatable("createdelightcore.order_board.reroll_insufficient", moneyCost.getText()));
         }
         player.getPersistentData().put(STORAGE_KEY, next);
         return new RerollResult(snapshot(player, next), true,
