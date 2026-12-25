@@ -18,6 +18,7 @@ import static io.github.jasonsimpart.compat.qualityfood.QualityFoodPending.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodJournal.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodPendingStore.*;
 import static io.github.jasonsimpart.compat.qualityfood.QualityFoodTransactions.*;
+import de.cadentem.quality_food.core.codecs.Quality;
 
 /** Quality Food × Lightman's Currency entry point: event hooks, admin commands and the public absorber API. */
 public final class QualityFoodCurrencyCompat {

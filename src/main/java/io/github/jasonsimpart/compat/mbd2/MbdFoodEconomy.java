@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import java.util.List;
 import io.github.jasonsimpart.util.ModIds;
+import de.cadentem.quality_food.core.codecs.Quality;
 
 final class MbdFoodEconomy {
     private static final TagKey<net.minecraft.world.item.Item> MATERIALS = TagKey.create(Registries.ITEM, ResourceLocation.parse("quality_food:material_whitelist"));
