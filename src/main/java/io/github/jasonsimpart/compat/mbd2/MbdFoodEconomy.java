@@ -51,7 +51,8 @@ final class MbdFoodEconomy {
         double chance = quality.getType().value().chance();
         return chance > 0 ? Math.round(Math.sqrt(2 / chance)) : 1;
     }
-    static MoneyValue money(double amount) { return CoinValue.fromNumber("main", (long) Math.max(0, amount)); }
+    static MoneyValue money(long amount) { return CoinValue.fromNumber("main", Math.max(0L, amount)); }
+    static MoneyValue money(double amount) { return money((long) Math.max(0, amount)); }
     static List<ItemStack> coins(MoneyValue value) { return value instanceof CoinValue coin ? coin.getAsItemList() : List.of(); }
     static Component text(MoneyValue value) {
         var text = Component.empty();

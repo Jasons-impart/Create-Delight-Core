@@ -353,10 +353,24 @@ tasks.register('fluidBehaviorUnitTests', JavaExec) {
     }
 }
 
+tasks.register('sellBinAggregationTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests sell-bin settlement aggregation and economy values.json without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.compat.mbd2.MbdSellBinAggregationTest'
+    workingDir = layout.buildDirectory.dir('tmp/sellBinAggregationTest').get().asFile
+    systemProperty 'sellbin.resourcesDir', file('src/main/resources').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
     dependsOn tasks.named('craterFeatureGuardTest')
     dependsOn tasks.named('collectorsReapGuardTest')
     dependsOn tasks.named('fluidBehaviorUnitTests')
+    dependsOn tasks.named('sellBinAggregationTest')
 }
