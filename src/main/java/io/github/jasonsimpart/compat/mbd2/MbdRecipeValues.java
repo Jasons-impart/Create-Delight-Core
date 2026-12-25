@@ -59,9 +59,8 @@ final class MbdRecipeValues {
             if (!known) continue;
             // Only strictly lower positive integer values are queued, so even cycles converge.
             var type = BuiltInRegistries.RECIPE_TYPE.getKey(node.recipe.getType());
-            var multiplier = DATA.getAsJsonObject("recipe_multipliers").get(type.toString());
-            if (multiplier == null) multiplier = DATA.getAsJsonObject("recipe_multipliers").get(type.getPath());
-            cost *= multiplier == null ? DATA.get("multiplier").getAsDouble() : multiplier.getAsDouble();
+            var serializer = type == null ? BuiltInRegistries.RECIPE_SERIALIZER.getKey(node.recipe.getSerializer()) : null;
+            cost *= recipeMultiplier(DATA, type, serializer);
             double unpriced = 0, consumed = 0;
             for (var output : node.outputs) {
                 var id = BuiltInRegistries.ITEM.getKey(output.stack.getItem());
@@ -80,6 +79,16 @@ final class MbdRecipeValues {
             }
         }
         values = Map.copyOf(result);
+    }
+    static double recipeMultiplier(com.google.gson.JsonObject data, ResourceLocation typeKey, ResourceLocation serializerKey) {
+        ResourceLocation key = typeKey != null ? typeKey : serializerKey;
+        var multipliers = data.getAsJsonObject("recipe_multipliers");
+        com.google.gson.JsonElement multiplier = null;
+        if (key != null && multipliers != null) {
+            multiplier = multipliers.get(key.toString());
+            if (multiplier == null) multiplier = multipliers.get(key.getPath());
+        }
+        return multiplier == null ? data.get("multiplier").getAsDouble() : multiplier.getAsDouble();
     }
     private static boolean blacklisted(ResourceLocation id) {
         return DATA.getAsJsonArray("blacklist").asList().stream().anyMatch(e -> e.getAsString().equals(id.toString()));

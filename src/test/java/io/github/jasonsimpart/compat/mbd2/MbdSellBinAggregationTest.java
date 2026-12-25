@@ -2,6 +2,7 @@ package io.github.jasonsimpart.compat.mbd2;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.resources.ResourceLocation;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +28,11 @@ public final class MbdSellBinAggregationTest {
         saturatingAddDoesNotOverflow();
         drainEmptiesAndClearDiscards();
         valuesJsonContainsFrostedGingerbreadAndDropsBabyDragonEgg();
-        System.out.println("Sell-bin aggregation: 6 scenarios passed");
+        recipeMultiplierUsesCraftingType();
+        recipeMultiplierFallsBackForUnregisteredFermenting();
+        recipeMultiplierUsesCraftingSerializerWhenTypeMissing();
+        recipeMultiplierUsesDefaultWhenBothKeysNull();
+        System.out.println("Sell-bin aggregation: 10 scenarios passed");
     }
 
     private static void samePlayerAggregatesValueAndLines() {
@@ -118,8 +123,43 @@ public final class MbdSellBinAggregationTest {
         }
     }
 
+    private static void recipeMultiplierUsesCraftingType() {
+        equal(1.0, MbdRecipeValues.recipeMultiplier(valuesJson(), ResourceLocation.parse("minecraft:crafting"), null),
+                "registered crafting type should use recipe_multipliers.crafting");
+    }
+
+    private static void recipeMultiplierFallsBackForUnregisteredFermenting() {
+        equal(2.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, ResourceLocation.parse("vintagedelight:fermenting")),
+                "unregistered fermenting serializer should use default multiplier without NPE");
+    }
+
+    private static void recipeMultiplierUsesCraftingSerializerWhenTypeMissing() {
+        equal(1.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, ResourceLocation.parse("minecraft:crafting")),
+                "crafting serializer fallback should use recipe_multipliers.crafting");
+    }
+
+    private static void recipeMultiplierUsesDefaultWhenBothKeysNull() {
+        equal(2.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, null),
+                "null type and serializer should use default multiplier without NPE");
+    }
+
+    private static JsonObject valuesJson() {
+        Path path = Path.of(System.getProperty("sellbin.resourcesDir"), "assets", "createdelightcore", "economy", "values.json");
+        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
     private static void equal(long expected, long actual, String message) {
         if (expected != actual) {
+            throw new AssertionError(message + " expected " + expected + " but was " + actual);
+        }
+    }
+
+    private static void equal(double expected, double actual, String message) {
+        if (Double.compare(expected, actual) != 0) {
             throw new AssertionError(message + " expected " + expected + " but was " + actual);
         }
     }
