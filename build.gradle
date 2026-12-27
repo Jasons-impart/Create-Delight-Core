@@ -177,6 +177,7 @@ dependencies {
     implementation("curse.maven:lightmans-currency-472521:${lightmanscurrency_file_id}")
     // CDPR fork "Quality Food J"（curseforge project 1623542）；pack 实际运行这个，不是上游 quality-food
     compileOnly("curse.maven:quality-food-j-1623542:${qualityfoodj_file_id}")
+    compileOnly("curse.maven:functional-storage-556861:8459097")
     compileOnly("curse.maven:applied-energistics-2-223794:${ae2_file_id}")
     compileOnly("curse.maven:extendedae-892005:${extendedae_file_id}")
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version}")
@@ -366,6 +367,20 @@ tasks.register('sellBinAggregationTest', JavaExec) {
     }
 }
 
+tasks.register('functionalStorageCompactingContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests Functional Storage compacting quality mixin target and config contracts without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.mixin.functionalstorage.CompactingUtilMixinContractTest'
+    workingDir = layout.buildDirectory.dir('tmp/functionalStorageCompactingContractTest').get().asFile
+    systemProperty 'compactingMixin.resourcesDir', file('src/main/resources').absolutePath
+    systemProperty 'compactingMixin.sourceDir', file('src/main/java').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
@@ -373,4 +388,5 @@ tasks.named('test', Test) {
     dependsOn tasks.named('collectorsReapGuardTest')
     dependsOn tasks.named('fluidBehaviorUnitTests')
     dependsOn tasks.named('sellBinAggregationTest')
+    dependsOn tasks.named('functionalStorageCompactingContractTest')
 }
