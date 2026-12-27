@@ -30,6 +30,9 @@ public final class GametestBootstrap {
         if (OptionalMods.allLoaded(ModIds.IMPROVED_MOBS, ModIds.LIGHTMANS_CURRENCY)) {
             event.register(io.github.jasonsimpart.compat.improvedmobs.MechanicsTests.class);
         }
+        if (OptionalMods.isLoaded(ModIds.CREATE)) {
+            event.register(io.github.jasonsimpart.compat.create.PackagerTests.class);
+        }
         event.register(io.github.jasonsimpart.content.fluid.FluidBehaviorTests.class);
     }
 
