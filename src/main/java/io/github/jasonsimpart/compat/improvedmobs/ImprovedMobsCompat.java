@@ -8,10 +8,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+
+import java.util.List;
 
 /** 0488 numerical progression; the later legacy tier/quest system is not enabled. */
 public final class ImprovedMobsCompat {
@@ -80,17 +83,20 @@ public final class ImprovedMobsCompat {
     }
 
     private static void drops(LivingDropsEvent event) {
-        if (!event.getEntity().level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)) return;
+        if (!event.getEntity().level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-        var id = BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType());
-        if (!id.getNamespace().equals("iceandfire")) return;
-        double difficulty = difficulty(player);
-        var rule = DifficultyLootRules.RULES.stream().filter(value -> value.entity().equals(id.getPath())).findFirst();
-        if (rule.isEmpty() || !Double.isFinite(difficulty) || difficulty < rule.get().difficulty()
-                || event.getEntity().getRandom().nextDouble() >= rule.get().chance()) return;
-        BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("iceandfire", rule.get().item())).ifPresent(value -> {
-            var entity = event.getEntity();
-            event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), new ItemStack(value)));
-        });
+        applyRules(event, difficulty(player), DifficultyLootRules.RULES);
+    }
+
+    static void applyRules(LivingDropsEvent event, double difficulty, List<DifficultyLootRules.Rule> rules) {
+        if (!Double.isFinite(difficulty)) return;
+        var entity = event.getEntity();
+        var id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        for (var rule : rules) {
+            if (!rule.entity().equals(id) || difficulty < rule.difficulty()
+                    || entity.getRandom().nextDouble() >= rule.chance()) continue;
+            BuiltInRegistries.ITEM.getOptional(rule.item()).ifPresent(value ->
+                    event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY(), entity.getZ(), new ItemStack(value))));
+        }
     }
 }

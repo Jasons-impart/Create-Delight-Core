@@ -7,6 +7,7 @@ import io.github.jasonsimpart.compat.iceandfire.DragonBloodCollectionCompat;
 import io.github.jasonsimpart.compat.iceandfire.IceAndFireDimensionSpawnGuard;
 import io.github.jasonsimpart.compat.tacz.TaczEnergyReloadCompat;
 import io.github.jasonsimpart.compat.tetra.TetraCombatCompat;
+import io.github.jasonsimpart.compat.tetra.TetraExtraDropsCompat;
 import io.github.jasonsimpart.content.disabled.DisabledContentEvents;
 import io.github.jasonsimpart.content.event.DropReportEvents;
 import io.github.jasonsimpart.util.ModIds;
@@ -85,6 +86,7 @@ public final class ModCommonEvents {
         }
         if (OptionalMods.isLoaded(ModIds.TETRA)) {
             TetraCombatCompat.register();
+            TetraExtraDropsCompat.register();
         }
         if (OptionalMods.isLoaded(ModIds.ICE_AND_FIRE)) {
             NeoForge.EVENT_BUS.addListener(IceAndFireDimensionSpawnGuard::onFinalizeSpawn);
