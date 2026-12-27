@@ -66,6 +66,9 @@ public class CreateDelightCore {
             FancyMenuAssetExporter.export();
         }
         CDItems.init();
+        if (ModList.get().isLoaded("curios")) {
+            io.github.jasonsimpart.createdelightcore.content.bracer.BracerEvents.register(modEventBus);
+        }
         CDFluids.init();
         CDBlocks.init();
         CDBlockEntities.init();

@@ -27,6 +27,8 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public enum CDRecipeTypes implements IRecipeTypeInfo {
+    TOOL_ABILITY(io.github.jasonsimpart.createdelightcore.content.bracer.BracerRecipe.Serializer::new,
+            () -> RecipeType.SMITHING, false),
     BERRY_SYRUP_FLUID_MIXING(BerrySyrupFluidMixingRecipe.Serializer::new, AllRecipeTypes.MIXING::getType, false),
     CONFIGURATION_MODULE_REFILL(
             ConfigurationModuleRefillRecipe.Serializer::new,

@@ -1,0 +1,8 @@
+{
+  "size": 1,
+  "operation": "SET",
+  "icon": "createdelightcore:slot/tool_ability",
+  "validators": [
+    "createdelightcore:bracer"
+  ]
+}
