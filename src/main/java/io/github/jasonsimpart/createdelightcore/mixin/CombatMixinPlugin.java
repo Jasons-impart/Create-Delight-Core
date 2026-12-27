@@ -40,6 +40,14 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.contains(".mixin.bracer.compat.")) return isLoaded("curios");
+        if (mixinClassName.contains(".mixin.bracer.")) {
+            if (targetClassName.startsWith("com.mrcrayfish.")) return isLoaded("curios") && isLoaded("refurbished_furniture");
+            if (targetClassName.startsWith("appeng.")) return isLoaded("curios") && isLoaded("ae2");
+            if (targetClassName.startsWith("com.simibubi.")) return isLoaded("curios") && isLoaded("create");
+            return isLoaded("curios") && (targetClassName.startsWith("com.chaosthedude.naturescompass.")
+                    ? isLoaded("naturescompass") : isLoaded("explorerscompass"));
+        }
         if (mixinClassName.endsWith(".bakeries.DoughCraftingRecipeQualityMixin")) {
             return decide(mixinClassName, "bakeries") && decide(mixinClassName, "quality_food");
         }
@@ -230,6 +238,30 @@ public final class CombatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (mixinClassName.endsWith(".bracer.compat.UltimineGateMixin")) {
+            // Only the second hand read guards the wrench. Preserve manual application recipes.
+            for (var method : targetClass.methods) {
+                if (!method.name.contains("injectBlockRightClick")) continue;
+                var reads = new java.util.ArrayList<org.objectweb.asm.tree.MethodInsnNode>();
+                boolean batch = false;
+                for (var insn : method.instructions) {
+                    if (!(insn instanceof org.objectweb.asm.tree.MethodInsnNode call)) continue;
+                    if (call.owner.equals("io/github/chaosunity/createultimine/RightClickHandlers")
+                            && call.name.equals("onWrenchUse")) batch = true;
+                    if (call.owner.equals("net/minecraft/server/level/ServerPlayer")
+                            && (call.name.equals("m_21120_") || call.name.equals("getItemInHand"))
+                            && call.desc.equals("(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;"))
+                        reads.add(call);
+                }
+                if (batch && reads.size() == 2) {
+                    var call = reads.get(1);
+                    method.instructions.set(call, new org.objectweb.asm.tree.MethodInsnNode(
+                            org.objectweb.asm.Opcodes.INVOKESTATIC,
+                            "io/github/jasonsimpart/createdelightcore/content/bracer/BracerWrenches",
+                            "batchHand", "(Lnet/minecraft/world/entity/player/Player;" + call.desc.substring(1), false));
+                } else if (batch) LOGGER.warn("Unrecognized Create Ultimine wrench handler, leaving it unchanged");
+            }
+        }
         if (mixinClassName.contains(EXTENDED_AE_MIXIN)) {
             LOGGER.info("[CDCore][ExtendedAE] Applied {} to {}", mixinClassName, targetClassName);
         }

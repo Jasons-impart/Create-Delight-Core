@@ -29,6 +29,8 @@ public class CDItems {
     public static final ResourceKey<CreativeModeTab> COIN_TAB = CDCreativeTabs.COIN.getKey();
     public static final ResourceKey<CreativeModeTab> RATATOUILLE_TAB = CRCreativeModeTabs.BASE_CREATIVE_TAB.getKey();
     public static final ResourceKey<CreativeModeTab> FOOD_TAB = CDCreativeTabs.FOOD.getKey();
+    public static final ItemEntry<Item> TOOL_ABILITY_CHARM = REGISTRATE.item("tool_ability_charm", Item::new)
+            .properties(properties -> properties.stacksTo(1)).tab(MISC_TAB).register();
     public static final ItemEntry<Item> FROZEN_CAKE_BASE = REGISTRATE.item("frozen_cake_base", Item::new)
             .tag(com.simibubi.create.AllTags.AllItemTags.UPRIGHT_ON_BELT.tag).tab(MISC_TAB).register();
     public static final ItemEntry<io.github.jasonsimpart.createdelightcore.content.cooler.FrozenCakeItem> FROZEN_CAKE = REGISTRATE.item("frozen_cake", io.github.jasonsimpart.createdelightcore.content.cooler.FrozenCakeItem::new)

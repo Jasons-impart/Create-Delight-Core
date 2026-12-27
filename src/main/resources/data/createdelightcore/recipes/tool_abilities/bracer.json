@@ -1,0 +1,166 @@
+{
+  "type": "createdelightcore:tool_ability",
+  "schema_version": 1,
+  "conditions": [{"type": "forge:mod_loaded", "modid": "curios"}],
+  "categories": [
+    {
+      "id": "wrench",
+      "name": "createdelightcore.bracer.wrench",
+      "heading": "createdelightcore.bracer.wrenches",
+      "selection": "auto",
+      "tools": [
+        {
+          "id": "create",
+          "item": "create:wrench",
+          "requires": "create",
+          "adapter": "create",
+          "description": "createdelightcore.bracer.use.create",
+          "selectable": false,
+          "gui": false,
+          "name": "createdelightcore.bracer.name.create",
+          "priority": 10,
+          "capabilities": [
+            "forge_wrench"
+          ]
+        },
+        {
+          "id": "refurbished_furniture",
+          "item": "refurbished_furniture:wrench",
+          "requires": "refurbished_furniture",
+          "adapter": "refurbished_furniture",
+          "description": "createdelightcore.bracer.use.refurbished_furniture",
+          "selectable": false,
+          "gui": false,
+          "name": "createdelightcore.bracer.name.refurbished_furniture",
+          "priority": 20
+        }
+      ]
+    },
+    {
+      "id": "compass",
+      "name": "createdelightcore.bracer.compass",
+      "heading": "createdelightcore.bracer.compass",
+      "selection": "manual",
+      "tools": [
+        {
+          "id": "vanilla",
+          "item": "minecraft:compass",
+          "requires": "minecraft",
+          "adapter": "vanilla",
+          "description": "createdelightcore.bracer.use.vanilla",
+          "selectable": true,
+          "gui": false,
+          "name": "createdelightcore.bracer.vanilla",
+          "hud": {
+            "order": 10,
+            "renderer": "item"
+          }
+        },
+        {
+          "id": "nature",
+          "item": "naturescompass:naturescompass",
+          "requires": "naturescompass",
+          "adapter": "nature",
+          "description": "createdelightcore.bracer.use.nature",
+          "selectable": true,
+          "gui": true,
+          "hud": {
+            "order": 40,
+            "renderer": "item",
+            "panel": {
+              "source": "biome",
+              "side": "right",
+              "width": 105,
+              "scale": 0.85,
+              "rows": [
+                [
+                  "status",
+                  "target"
+                ],
+                [
+                  "coordinates",
+                  "distance"
+                ]
+              ],
+              "pending_rows": [
+                [
+                  "status",
+                  "target"
+                ],
+                [
+                  "radius_label",
+                  "radius"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "explorer",
+          "item": "explorerscompass:explorerscompass",
+          "requires": "explorerscompass",
+          "adapter": "explorer",
+          "description": "createdelightcore.bracer.use.explorer",
+          "selectable": true,
+          "gui": true,
+          "hud": {
+            "order": 0,
+            "renderer": "item",
+            "panel": {
+              "source": "structure",
+              "side": "left",
+              "width": 105,
+              "scale": 0.85,
+              "rows": [
+                [
+                  "status",
+                  "target"
+                ],
+                [
+                  "coordinates",
+                  "distance"
+                ]
+              ],
+              "pending_rows": [
+                [
+                  "status",
+                  "target"
+                ],
+                [
+                  "radius_label",
+                  "radius"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "ae2_meteorite",
+          "item": "ae2:meteorite_compass",
+          "requires": "ae2",
+          "adapter": "display_only",
+          "description": "createdelightcore.bracer.use.ae2_meteorite",
+          "selectable": false,
+          "gui": false,
+          "hud": {
+            "order": 20,
+            "renderer": "meteorite"
+          }
+        },
+        {
+          "id": "bumblezone_honey",
+          "item": "the_bumblezone:honey_compass",
+          "requires": "the_bumblezone",
+          "adapter": "bumblezone_honey",
+          "description": "createdelightcore.bracer.use.bumblezone_honey",
+          "selectable": true,
+          "gui": false,
+          "hud": {
+            "order": 30,
+            "renderer": "item"
+          }
+        }
+      ]
+    }
+  ]
+}

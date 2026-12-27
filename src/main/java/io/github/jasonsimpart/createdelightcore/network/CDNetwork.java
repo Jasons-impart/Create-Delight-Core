@@ -1,12 +1,13 @@
 package io.github.jasonsimpart.createdelightcore.network;
 
 import io.github.jasonsimpart.createdelightcore.CreateDelightCore;
+import io.github.jasonsimpart.createdelightcore.content.bracer.BracerAction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class CDNetwork {
-    private static final String PROTOCOL_VERSION = "10";
+    private static final String PROTOCOL_VERSION = "14";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(CreateDelightCore.MODID, "main"),
@@ -89,6 +90,9 @@ public class CDNetwork {
                 RerollOrderBoardPacket::encode,
                 RerollOrderBoardPacket::decode,
                 RerollOrderBoardPacket::handle
+        );
+        CHANNEL.registerMessage(id++, BracerAction.class, BracerAction::encode, BracerAction::decode,
+                BracerAction::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
         );
     }
 }
