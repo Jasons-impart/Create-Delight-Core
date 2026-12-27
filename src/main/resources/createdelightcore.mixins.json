@@ -27,6 +27,7 @@
     "bakeries.BakeriesEventsMixin",
     "collectorsreap.FruitBushBlockMixin",
     "constructionwand.WandUtilMixin",
+    "functionalstorage.CompactingUtilMixin",
     "createutilities.VoidBatteryMixin",
     "traderefresh.RestockEventHandlerMixin",
     "datamap.DataMapLoaderMixin",

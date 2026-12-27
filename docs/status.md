@@ -82,7 +82,7 @@
 | Farmer's Delight 派生配方/采收质量 | `mixin/farmersdelight/*` | 取消 DoughRecipeMaker 默认配方；蘑菇菌落/番茄右键收获时设置 Quality Food 上下文 | 未迁移 | 纯配方应 pack 侧；质量上下文如要恢复需连 Quality Food 一起做 |
 | Fruits Delight 质量传播 | Quality Food fork `util/FruitsDelightTreeQualityContext`, `mixin/fruitsdelight/*`, `mixin/l2harvester/*`; 旧 Core 同名实现 | 果树/树叶/果丛/榴莲掉落携带 Quality Food 品质，树苗品质传到果树 | 已在 Quality Food fork 实现 / 启动注入通过 | 已完成标签桥、右键收获、树苗生成树块、双层果丛、L2Harvester 和榴莲 falling block 品质传播；CDPR 整包启动无相关注入错误，仍需实际行为测试 |
 | FTB Ultimine 质量传播 | Quality Food fork `mixin/ftbultimine/*`; 旧 Core `mixin/ftbultimine/*` | 连锁右键收获作物时记录 harvest context，给 `ItemCollector` 收集的掉落物应用 Quality Food | 已在 Quality Food fork 实现 / 启动注入通过 | 已适配 `ftb-ultimine-neoforge-2101.1.13.jar` 新包名与调用链；CDPR 整包启动无相关注入错误，仍需实际连锁收获测试 |
-| Functional Storage 压缩抽屉 | `mixin/functionalstorage/CompactingUtilMixin` | 查找压缩/解压配方时保留或规范 ItemStack NBT | 未迁移 | 待确认是否仍影响钱币/品质物品 |
+| Functional Storage 压缩抽屉 | `mixin/functionalstorage/CompactingUtilMixin` | 查找压缩/解压配方时保留或规范 ItemStack NBT | 已迁移 | 1.21.1 见 `mixin/functionalstorage/CompactingUtilMixin`：在 `findAllMatchingRecipes` / `findUpperTier` / `findLowerTier` 中保留 Quality Food 品质，由 `functionalstorage` + `quality_food` 共同门控 |
 | Ice and Fire 装备判定 | `mixin/IAF/*` | Gorgon blindfold / Siren earplugs 支持更多装备来源 | 已迁移 | 1.21.1 已有 `GorgonEntityMixin`、`SirenEntityMixin`，由 Ice and Fire + Curios 门控 |
 | My Nether's Delight 收获质量 | `mixin/mynethersdelight/*` | Powdery Cane/Cannon 右键收获设置 Quality Food 上下文 | 未迁移 | 依赖 Quality Food 迁移决策 |
 | Neapolitan 收获/JEI | `mixin/neapolitan/*` | Mint/Strawberry 收获质量上下文；取消 Neapolitan JEI runtime hook | 未迁移 | 待确认目标 mod 和 JEI 问题是否仍存在 |
