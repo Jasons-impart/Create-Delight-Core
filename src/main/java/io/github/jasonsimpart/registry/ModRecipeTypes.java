@@ -1,5 +1,7 @@
 package io.github.jasonsimpart.registry;
 
+import com.simibubi.create.AllRecipeTypes;
+import com.simibubi.create.AllTags;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import io.github.jasonsimpart.CreateDelightCore;
@@ -65,6 +67,15 @@ public enum ModRecipeTypes implements IRecipeTypeInfo {
 
     public <I extends RecipeInput, R extends Recipe<I>> Optional<RecipeHolder<R>> find(I input, Level level) {
         return level.getRecipeManager().getRecipeFor(getType(), input, level);
+    }
+
+    public static boolean shouldIgnoreInAutomation(RecipeHolder<?> holder) {
+        return AllRecipeTypes.shouldIgnoreInAutomation(holder);
+    }
+
+    public static boolean shouldIgnoreInAutomation(ResourceLocation id, Recipe<?> recipe) {
+        return AllTags.AllRecipeSerializerTags.AUTOMATION_IGNORE.matches(recipe.getSerializer())
+                || id.getPath().endsWith("_manual_only");
     }
 
     private static class Registers {

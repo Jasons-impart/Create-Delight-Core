@@ -140,6 +140,7 @@ public final class CreateDelightJeiPlugin implements IModPlugin {
         createCategories.clear();
         createCategories.add(new CreateRecipeCategory.Builder<>(FanFreezingRecipe.class)
                 .addTypedRecipes(ModRecipeTypes.FAN_FREEZING)
+                .addRecipeListConsumer(recipes -> recipes.removeIf(ModRecipeTypes::shouldIgnoreInAutomation))
                 .catalystStack(fanCatalyst())
                 .doubleItemIcon(AllItems.PROPELLER.get(), Items.POWDER_SNOW_BUCKET)
                 .emptyBackground(178, 72)
