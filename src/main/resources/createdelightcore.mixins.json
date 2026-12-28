@@ -56,6 +56,7 @@
     "create.CTSpriteShifterMixin",
     "create.CreateRecipeCategoryMixin",
     "create.EmptyingOutputLimitMixin",
+    "create.PackageItemMixin",
     "create.PackagerItemHandlerMixin",
     "create.ItemApplicationOutputLimitMixin",
     "create.ContraptionActorMixin",
