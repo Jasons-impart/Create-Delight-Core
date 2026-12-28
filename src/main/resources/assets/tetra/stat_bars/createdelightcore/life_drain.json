@@ -1,0 +1,43 @@
+{
+  "type": "tetra:default",
+  "key": "createdelightcore.effect.life_drain.name",
+  "contexts": [
+    "tetra:workbench",
+    "tetra:holosphere"
+  ],
+  "min": 0,
+  "max": 100,
+  "stat": {
+    "type": "tetra:effect_level",
+    "effect": "createdelightcore:life_drain"
+  },
+  "label": {
+    "type": "tetra:basic",
+    "format": "integer",
+    "diff_format": "integer"
+  },
+  "tooltip": {
+    "type": "tetra:default",
+    "key": "createdelightcore.effect.life_drain.tooltip",
+    "stats": [
+      {
+        "type": "tetra:effect_level",
+        "effect": "createdelightcore:life_drain"
+      },
+      {
+        "type": "tetra:effect_efficiency",
+        "effect": "createdelightcore:life_drain"
+      }
+    ],
+    "formatters": [
+      {
+        "type": "tetra:basic",
+        "format": "integer"
+      },
+      {
+        "type": "tetra:basic",
+        "format": "integer"
+      }
+    ]
+  }
+}

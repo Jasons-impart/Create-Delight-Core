@@ -166,6 +166,11 @@ public final class ModCreativeTabs {
         output.accept(ModItems.STEEL_SHEET);
         output.accept(ModItems.FORGED_STEEL_SHEET);
         output.accept(ModItems.FORGED_STEEL_INGOT);
+        output.accept(ModItems.MINE_INGOT);
+        output.accept(ModItems.REFINE_IA);
+        output.accept(ModItems.REFINE_IB);
+        output.accept(ModItems.REFINE_IIA);
+        output.accept(ModItems.REFINE_IIB);
         output.accept(ModItems.BLOOD_COLLECTION_DEVICE);
         output.accept(ModItems.NEEDLE);
         output.accept(ModItems.ORDER);

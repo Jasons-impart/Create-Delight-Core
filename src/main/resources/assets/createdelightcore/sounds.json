@@ -4,5 +4,11 @@
       "createdelightcore:fission_reactor"
     ],
     "subtitle": "sound_event.createdelightcore.fission_reactor"
+  },
+  "katana_rush": {
+    "sounds": [
+      "createdelightcore:katana_rush"
+    ],
+    "subtitle": "sounds.createdelightcore.katana_rush"
   }
 }
