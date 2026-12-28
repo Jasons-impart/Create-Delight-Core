@@ -70,6 +70,7 @@
     "cmr.MixinSnowmanCoolerBlock",
     "cmr.MixinSnowmanCoolerBlockEntity",
     "cmr.SnowmanCoolerAccessor",
+    "minecraft.AbstractArrowAccessor",
     "minecraft.AbstractVillagerMixin",
     "minecraft.ChunkAccessDisabledBlockMixin",
     "minecraft.LevelChunkDisabledBlockMixin",
@@ -88,7 +89,8 @@
     "waystones.WaystonesAPIMixin",
     "vintageimprovements.VibratingOutputLimitMixin",
     "vintageimprovements.VacuumizingOutputLimitMixin",
-    "lightmanscurrency.LegacySlotWeightsMixin"
+    "lightmanscurrency.LegacySlotWeightsMixin",
+    "tetra.CraftingEffectOutcomeDeserializerMixin"
   ],
   "client": [
     "client.createnewage.CNAPondersMixin",

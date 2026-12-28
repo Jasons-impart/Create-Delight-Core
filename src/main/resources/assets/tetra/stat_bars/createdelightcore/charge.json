@@ -1,0 +1,43 @@
+{
+  "type": "tetra:default",
+  "key": "createdelightcore.effect.charge.name",
+  "contexts": [
+    "tetra:workbench",
+    "tetra:holosphere"
+  ],
+  "min": 0,
+  "max": 20,
+  "stat": {
+    "type": "tetra:effect_level",
+    "effect": "createdelightcore:charge"
+  },
+  "label": {
+    "type": "tetra:basic",
+    "format": "integer",
+    "diff_format": "integer"
+  },
+  "tooltip": {
+    "type": "tetra:default",
+    "key": "createdelightcore.effect.charge.tooltip",
+    "stats": [
+      {
+        "type": "tetra:effect_level",
+        "effect": "createdelightcore:charge"
+      },
+      {
+        "type": "tetra:effect_efficiency",
+        "effect": "createdelightcore:charge"
+      }
+    ],
+    "formatters": [
+      {
+        "type": "tetra:basic",
+        "format": "integer"
+      },
+      {
+        "type": "tetra:basic",
+        "format": "integer"
+      }
+    ]
+  }
+}

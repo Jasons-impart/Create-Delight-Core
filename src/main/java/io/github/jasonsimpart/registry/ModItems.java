@@ -159,6 +159,12 @@ public final class ModItems {
     public static final DeferredItem<Item> STEEL_SHEET = simpleItem("steel_sheet");
     public static final DeferredItem<Item> FORGED_STEEL_SHEET = simpleItem("forged_steel_sheet");
     public static final DeferredItem<Item> FORGED_STEEL_INGOT = simpleItem("forged_steel_ingot");
+    // Batch D1: legacy vvaddon material ingots.
+    public static final DeferredItem<Item> MINE_INGOT = simpleItem("mine_ingot");
+    public static final DeferredItem<Item> REFINE_IA = simpleItem("refine_ia");
+    public static final DeferredItem<Item> REFINE_IB = simpleItem("refine_ib");
+    public static final DeferredItem<Item> REFINE_IIA = simpleItem("refine_iia");
+    public static final DeferredItem<Item> REFINE_IIB = simpleItem("refine_iib");
     public static final DeferredItem<Item> BLOOD_COLLECTION_DEVICE = simpleItem("blood_collection_device");
     public static final DeferredItem<Item> ROLLED_POLYMER_SHEET = simpleItem("rolled_polymer_sheet");
     public static final DeferredItem<Item> NEEDLE = simpleItem("needle");

@@ -47,6 +47,7 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
                     name -> name.endsWith("CategoryMixin") ? ModIds.JEI : null,
                     ModIds.CREATE),
             Rule.forClass(MIXIN_ROOT + "minecraft.PlayerMixin", ModIds.CURIOS, ModIds.ICE_AND_FIRE, ModIds.ALEXSCAVES),
+            Rule.forPackage(MIXIN_ROOT + "tetra.", ModIds.TETRA),
             Rule.forPackage(MIXIN_ROOT + "kubejs.", ModIds.KUBEJS),
             Rule.forPackage(MIXIN_ROOT + "northstar.", ModIds.NORTHSTAR),
             Rule.forPackage(MIXIN_ROOT + "quark.", ModIds.QUARK),

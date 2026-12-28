@@ -394,6 +394,20 @@ tasks.register('itemUnificationTest', JavaExec) {
     }
 }
 
+tasks.register('tetraBatchDTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests Batch D Tetra items, data JSONs, mixin contract, capability math and trait formulas without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.compat.tetra.TetraBatchDTest'
+    workingDir = layout.buildDirectory.dir('tmp/tetraBatchDTest').get().asFile
+    systemProperty 'tetraBatchD.resourcesDir', file('src/main/resources').absolutePath
+    systemProperty 'tetraBatchD.sourceDir', file('src/main/java').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
@@ -403,4 +417,5 @@ tasks.named('test', Test) {
     dependsOn tasks.named('sellBinAggregationTest')
     dependsOn tasks.named('functionalStorageCompactingContractTest')
     dependsOn tasks.named('itemUnificationTest')
+    dependsOn tasks.named('tetraBatchDTest')
 }
