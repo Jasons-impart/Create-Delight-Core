@@ -38,6 +38,7 @@ public final class ClientModEvents {
         modEventBus.addListener(ClientModEvents::registerItemDecorations);
         NeoForge.EVENT_BUS.addListener(QuickReloadKeyHandler::onKeyInput);
         DisabledCreativeTabsClient.register();
+        ItemUnificationClient.register();
         ChainCasingInput.register();
         NeoForge.EVENT_BUS.addListener(MigrationTooltips::append);
         NeoForge.EVENT_BUS.addListener(GateOfEternalColdTooltips::append);
@@ -49,6 +50,7 @@ public final class ClientModEvents {
             io.github.jasonsimpart.network.SyncFoodValuesPayload.clearClientValues();
             io.github.jasonsimpart.network.ClientFuelCache.BURNER_MAP.clear();
             io.github.jasonsimpart.network.ClientFuelCache.COOLER_MAP.clear();
+            io.github.jasonsimpart.compat.unification.ClientItemUnificationCache.clear();
         });
     }
 

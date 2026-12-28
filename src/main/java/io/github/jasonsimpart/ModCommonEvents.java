@@ -63,6 +63,7 @@ public final class ModCommonEvents {
         NeoForge.EVENT_BUS.addListener(DropReportEvents::onServerTick);
         NeoForge.EVENT_BUS.addListener(io.github.jasonsimpart.content.event.LegacyStructureLoot::onLoad);
         DisabledContentEvents.register(modEventBus);
+        io.github.jasonsimpart.compat.unification.ItemUnificationEvents.register(modEventBus);
         io.github.jasonsimpart.compat.create.BasicInteractions.register();
         if (OptionalMods.isLoaded(ModIds.ALEXSMOBS)) {
             io.github.jasonsimpart.compat.alexsmobs.PackBlockInteractions.register();
