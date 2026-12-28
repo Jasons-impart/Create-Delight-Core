@@ -381,6 +381,19 @@ tasks.register('functionalStorageCompactingContractTest', JavaExec) {
     }
 }
 
+tasks.register('itemUnificationTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests OEI item unification parsing, JSON rewriting, tag migration and mixin contracts without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.compat.unification.ItemUnificationTest'
+    workingDir = layout.buildDirectory.dir('tmp/itemUnificationTest').get().asFile
+    systemProperty 'itemUnification.resourcesDir', file('src/main/resources').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
@@ -389,4 +402,5 @@ tasks.named('test', Test) {
     dependsOn tasks.named('fluidBehaviorUnitTests')
     dependsOn tasks.named('sellBinAggregationTest')
     dependsOn tasks.named('functionalStorageCompactingContractTest')
+    dependsOn tasks.named('itemUnificationTest')
 }

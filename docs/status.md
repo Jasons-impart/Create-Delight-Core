@@ -419,3 +419,9 @@
 - 核废料效果/声音走 `ModIds.ALEXSCAVES` 的 `irradiated` / `acid_burn` 安全注册表查询。物品腐蚀走 `super.setItemMovement` 后服务端 `hurt` + `playSound`。
 - 离线 `FluidBehaviorUnitTests`（JavaExec）覆盖弹跳分支、辐射常量与 `FluidBehaviorEvents` 伤害间隔。6 个隔离 `@GameTest` 用围墙盆地 + 真实 tick（`runAfterDelay`）验证弹跳/移动/伤害，仅由 `GametestBootstrap` 注册，发布 JAR 排除。
 - 本批离线验证：`gradlew test jar --offline`。`runGameTestServer` 仍等待 `DevLaunch:1.0.2` / `maven.neoforged.net`。
+
+## 物品统一轻量 OEI 子集（2026-12-28）
+
+- 新增 `data/<ns>/createdelightcore/item_unification/*.json` 配置（`SimpleJsonResourceReloadListener.scanDirectory`），按 OEI 数组格式读取 `matchItems`/`resultItems`：仅精确物品 ID，忽略 `#tag` 与非法 ResourceLocation、自映射；`resultItems` 接受单字符串或数组并取首个已在 `BuiltInRegistries.ITEM` 注册且非默认空气的目标，规则无有效目标时记录警告并跳过；文件按 ID 排序、先见优先且无多跳链、无运行期背包替换或 KubeJS 配方拦截。`ensureLoaded` 以 `WeakReference<ResourceManager>` 去重同一 reload 的并行扫描。
+- 四个接入点：创造标签 `BuildCreativeModeTabContentsEvent`（`EventPriority.LOWEST`）仅按客户端同步缓存隐藏源物品；`OnDatapackSyncEvent` 通过上限 65536 的 `ItemUnificationSyncPayload` 同步源物品集合，客户端 `onUpdate` 仅失效 `CreativeModeTabs.CACHED_PARAMETERS`，未打开创造界面时由界面打开时的 `tryRefreshInvalidatedTabs` 懒重建，已打开时由 `CreativeModeInventoryScreen.containerTick()` 单独刷新创造界面标签与 `SessionSearchTrees`（不调用 `init`）；登出 `onClear` 只失效缓存参数，不重建；服务端停止只清服务端状态；`TagLoader.loadAndBuild` 仅对 `tags/item` 在 RETURN 读取配置并用其 `idToValue` 为含源物品标签补充目标物品（去重保序、不改原不可变集合）；`SimpleJsonResourceReloadListener.scanDirectory` TAIL 在 `recipe`/`loot_table` 解码前按上下文安全改写 JSON 物品 ID，保留 `type`/`fluid`/`block`/`tag`/`criterion`/`recipe`/条件、`components`/`custom_data`/实体数据与流体包装（含 `fluid_result`/`fluid_results`）及流体输出 `id`（含 `amount` 兄弟字段）。
+- 新增离线 `ItemUnificationTest`（`gradlew test` 依赖）：覆盖 OEI 解析/跨文件优先级/未注册目标过滤、原版与 Create 配方及战利品表改写（含跳过键）、标签迁移、客户端缓存回调、`@Inject` 回调类型契约、事件优先级、客户端重建钩子及 `scanDirectory`/`loadAndBuild` 字节码契约。未启动 Minecraft 验证实际游戏内行为。

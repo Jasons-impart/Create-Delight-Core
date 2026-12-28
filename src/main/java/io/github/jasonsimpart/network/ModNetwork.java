@@ -1,6 +1,8 @@
 package io.github.jasonsimpart.network;
 
 import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.compat.unification.ItemUnification;
+import io.github.jasonsimpart.compat.unification.ItemUnificationSyncPayload;
 import io.github.jasonsimpart.content.disabled.DisabledCreativeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,6 +24,7 @@ public final class ModNetwork {
         modEventBus.addListener(ModNetwork::registerPayloadHandlers);
         NeoForge.EVENT_BUS.addListener(ModNetwork::syncFuelMaps);
         NeoForge.EVENT_BUS.addListener(ModNetwork::syncCreativeTabs);
+        NeoForge.EVENT_BUS.addListener(ModNetwork::syncItemUnification);
         NeoForge.EVENT_BUS.addListener(ModNetwork::clearCreativeTabs);
     }
 
@@ -33,7 +36,9 @@ public final class ModNetwork {
                 .playToClient(SyncFoodValuesPayload.TYPE, SyncFoodValuesPayload.STREAM_CODEC, SyncFoodValuesPayload::handle)
                 .playToClient(SyncFuelMapsPayload.TYPE, SyncFuelMapsPayload.STREAM_CODEC, SyncFuelMapsPayload::handle)
                 .playToClient(SyncDisabledCreativeTabsPayload.TYPE, SyncDisabledCreativeTabsPayload.STREAM_CODEC,
-                        SyncDisabledCreativeTabsPayload::handle);
+                        SyncDisabledCreativeTabsPayload::handle)
+                .playToClient(ItemUnificationSyncPayload.TYPE, ItemUnificationSyncPayload.STREAM_CODEC,
+                        ItemUnificationSyncPayload::handle);
     }
 
     private static void syncCreativeTabs(OnDatapackSyncEvent event) {
@@ -47,6 +52,16 @@ public final class ModNetwork {
 
     private static void clearCreativeTabs(ServerStoppedEvent event) {
         DisabledCreativeTabs.replace(Set.of());
+        ItemUnification.clear();
+    }
+
+    private static void syncItemUnification(OnDatapackSyncEvent event) {
+        var payload = new ItemUnificationSyncPayload(ItemUnification.removedItems());
+        if (event.getPlayer() != null) {
+            PacketDistributor.sendToPlayer(event.getPlayer(), payload);
+        } else {
+            event.getRelevantPlayers().forEach(player -> PacketDistributor.sendToPlayer(player, payload));
+        }
     }
 
     private static void syncFuelMaps(OnDatapackSyncEvent event) {
