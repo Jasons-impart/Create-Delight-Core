@@ -191,41 +191,28 @@ public final class TetraBatchDTest {
     }
 
     private static void improvementsAndModules() throws IOException {
-        Path improvementDir = resolveResource("data/tetra/improvements/createdelightcore");
-        check(Files.isDirectory(improvementDir), "improvement directory exists");
-        long improvementCount;
-        try (var stream = Files.list(improvementDir)) {
-            improvementCount = stream.filter(path -> path.toString().endsWith(".json")).count();
-        }
-        eq((long) IMPROVEMENT_FILES.size(), improvementCount, "improvement file count");
+        check(!Files.exists(resolveResource("data/tetra")), "Core does not bundle data/tetra datapack overrides");
+        check(!Files.exists(resolveResource("data/tetra/improvements")), "Core does not bundle tetra improvements directory");
+        check(!Files.exists(resolveResource("data/tetra/improvements/createdelightcore")), "Core does not bundle tetra improvement overrides");
         for (String name : IMPROVEMENT_FILES) {
-            JsonArray array = JsonParser.parseString(resource("data/tetra/improvements/createdelightcore/" + name + ".json")).getAsJsonArray();
-            check(array.size() == 1, name + " improvement has one entry");
-            JsonObject entry = array.get(0).getAsJsonObject();
-            eq("createdelightcore/" + name, entry.get("key").getAsString(), name + " improvement key");
-            JsonObject effects = entry.getAsJsonObject("effects");
-            String expectedEffect = switch (name) {
-                case "charge" -> "createdelightcore:certus_charge";
-                case "bloodlow" -> "createdelightcore:bloodlow";
-                default -> "createdelightcore:" + name;
-            };
-            eq(1, effects.size(), name + " improvement effect count");
-            eq(1, effects.get(expectedEffect).getAsInt(), name + " improvement effect value");
+            check(!Files.exists(resolveResource("data/tetra/improvements/createdelightcore/" + name + ".json")),
+                    "Core does not bundle tetra improvement " + name);
         }
-
+        check(!Files.exists(resolveResource("data/tetra/modules")), "Core does not bundle tetra modules directory");
         for (String module : MODULE_FILES) {
-            String raw = resource("data/tetra/modules/" + module);
-            check(!raw.contains("vvaddon"), module + " has no vvaddon references");
-            JsonObject object = parseObject(raw);
-            check(!object.has("replace") || !object.get("replace").getAsBoolean(), module + " does not replace base module");
-            JsonArray improvements = object.getAsJsonArray("improvements");
-            check(improvements != null && improvements.size() > 0, module + " has improvements");
-            for (JsonElement element : improvements) {
-                String ref = element.getAsString();
-                check(ref.startsWith("tetra:createdelightcore/"), module + " improvement namespace " + ref);
-                String name = ref.substring("tetra:createdelightcore/".length());
-                check(Files.exists(resolveResource("data/tetra/improvements/createdelightcore/" + name + ".json")), module + " improvement resolves " + name);
+            check(!Files.exists(resolveResource("data/tetra/modules/" + module)),
+                    "Core does not bundle tetra module override " + module);
+        }
+        Path dataDir = resolveResource("data");
+        if (Files.isDirectory(dataDir)) {
+            long tetraJsonCount;
+            try (var stream = Files.walk(dataDir)) {
+                tetraJsonCount = stream.filter(Files::isRegularFile)
+                        .map(path -> dataDir.relativize(path).toString().replace('\\', '/'))
+                        .filter(relative -> relative.startsWith("tetra/") && relative.endsWith(".json"))
+                        .count();
             }
+            eq(0L, tetraJsonCount, "Core data directory has no tetra JSON overrides");
         }
         check(!Files.exists(resolveResource("data/tetra/materials")), "Core does not duplicate Pack D3 materials");
         check(!Files.exists(resolveResource("data/tetra/modules/sword/cataclysm_blade.json")), "Core does not duplicate Pack D3 cataclysm_blade");
