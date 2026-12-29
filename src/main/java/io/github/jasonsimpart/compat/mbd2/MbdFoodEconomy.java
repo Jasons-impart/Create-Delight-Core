@@ -1,6 +1,9 @@
 package io.github.jasonsimpart.compat.mbd2;
 
+import io.github.jasonsimpart.compat.oev.OevCompat;
 import io.github.jasonsimpart.compat.qualityfood.QualityFoodCompat;
+import io.github.jasonsimpart.util.ModIds;
+import io.github.jasonsimpart.util.OptionalMods;
 import io.github.lightman314.lightmanscurrency.api.money.value.MoneyValue;
 import io.github.lightman314.lightmanscurrency.api.money.value.builtin.CoinValue;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,9 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
 import java.util.List;
-import io.github.jasonsimpart.util.ModIds;
 
 final class MbdFoodEconomy {
     private static final TagKey<net.minecraft.world.item.Item> MATERIALS = TagKey.create(Registries.ITEM, ResourceLocation.parse("quality_food:material_whitelist"));
@@ -28,21 +29,27 @@ final class MbdFoodEconomy {
         return average < 5 ? average * defaultValue / 5d : defaultValue * 4 * Math.log10(average - 4) + 1;
     }
     static double price(ItemStack stack) {
-        return price(stack, false);
+        return price(stack, OevCompat::getValue);
     }
-    static double price(ItemStack stack, boolean client) {
-        var food = stack.getFoodProperties(null);
-        if (food == null && !stack.is(MATERIALS)) return -1;
-        double value = client ? io.github.jasonsimpart.network.SyncFoodValuesPayload.clientValue(BuiltInRegistries.ITEM.getKey(stack.getItem())) : MbdRecipeValues.value(stack);
+    static double price(ItemStack stack, java.util.function.ToIntFunction<ItemStack> oevLookup) {
+        if (stack == null || stack.isEmpty()) return -1;
+        var defaultFood = stack.getItem().getDefaultInstance().getFoodProperties(null);
+        var stackFood = stack.getFoodProperties(null);
+        if (defaultFood == null && stackFood == null && !stack.is(MATERIALS)) return -1;
+        double value = oevLookup.applyAsInt(stack);
         if (value <= 0) {
+            var food = defaultFood != null ? defaultFood : stackFood;
             if (food == null) return -1;
             double effects = 1;
-            for (var effect : food.effects()) effects += 2 + effect.effect().getAmplifier();
-            // 1.21 stores saturation points; the old API returned the modifier.
-            double saturation = food.nutrition() > 0 ? food.saturation() / (2 * food.nutrition()) : 0;
-            value = Math.max(food.nutrition(), 1) / 6d * Math.max(saturation, .1) / .6 * 5 * Math.sqrt(effects);
+            for (var effect : food.effects()) {
+                var applied = effect.effect();
+                if (applied != null) effects += 2 + applied.getAmplifier();
+            }
+            double nutrition = Math.max(food.nutrition(), 1);
+            double saturation = Math.max(food.saturation() / (2d * nutrition), .1);
+            value = nutrition / 6d * saturation / .6 * 5 * Math.sqrt(effects);
         }
-        if (ModList.get().isLoaded(ModIds.QUALITY_FOOD)) value *= qualityMultiplier(stack);
+        if (OptionalMods.isLoaded(ModIds.QUALITY_FOOD)) value *= qualityMultiplier(stack);
         return value;
     }
     private static double qualityMultiplier(ItemStack stack) {

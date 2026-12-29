@@ -107,19 +107,44 @@ public final class MbdEconomyTests {
         helper.succeed();
     }
     @GameTest(batch = "mbd_single_machines", template = "mbd_single", templateNamespace = "createdelightcore")
-    public static void foodValueSyncPreservesServerPrices(GameTestHelper helper) {
-        var payload = new io.github.jasonsimpart.network.SyncFoodValuesPayload(java.util.Map.of(
-                ResourceLocation.parse("minecraft:apple"), 123,
-                ResourceLocation.parse("minecraft:bread"), 5));
-        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
-        try {
-            var codec = io.github.jasonsimpart.network.SyncFoodValuesPayload.STREAM_CODEC;
-            codec.encode(buffer, payload);
-            var decoded = codec.decode(buffer);
-            helper.assertTrue(decoded.values().equals(payload.values()) && buffer.readableBytes() == 0,
-                    "Remote tooltip prices must preserve the complete server valuation map");
-        } finally { buffer.release(); }
+    public static void oevValueTakesPrecedenceAndFallsBackToNutrition(GameTestHelper helper) {
+        helper.assertTrue(MbdFoodEconomy.price(ItemStack.EMPTY) == -1, "Empty stacks must not be sellable");
+        var stone = new ItemStack(Items.STONE);
+        helper.assertTrue(MbdFoodEconomy.price(stone) == -1, "Unvalued non-food stays unsellable without OEV");
+        helper.assertTrue(MbdFoodEconomy.price(stone, s -> 42) == -1,
+                "Non-food not in material_whitelist stays unsellable even with an OEV value");
+        var bread = new ItemStack(Items.BREAD);
+        helper.assertTrue(MbdFoodEconomy.price(bread, s -> 100) == 100.0, "Positive OEV lookup takes precedence over nutrition fallback");
+        double breadFallback = 25.0 / 6.0;
+        helper.assertTrue(Math.abs(MbdFoodEconomy.price(bread, s -> -1) - breadFallback) < 1e-4,
+                "Unvalued bread falls back to the nutrition formula");
+        helper.assertTrue(Math.abs(MbdFoodEconomy.price(bread, s -> 0) - breadFallback) < 1e-4,
+                "Zero-valued bread falls back to the nutrition formula");
+        helper.assertTrue(Math.abs(MbdFoodEconomy.price(bread) - breadFallback) < 1e-4,
+                "Absent OEV matches the same nutrition fallback");
+        if (io.github.jasonsimpart.util.OptionalMods.isLoaded(io.github.jasonsimpart.util.ModIds.QUALITY_FOOD)) {
+            QualityFoodProbe.verifyQualityDoesNotDoubleScaleNutrition(helper, breadFallback);
+        }
         helper.succeed();
+    }
+    private static final class QualityFoodProbe {
+        private QualityFoodProbe() {
+        }
+
+        private static void verifyQualityDoesNotDoubleScaleNutrition(GameTestHelper helper, double baseFallback) {
+            var registry = helper.getLevel().registryAccess()
+                    .registryOrThrow(de.cadentem.quality_food.registry.QFComponents.QUALITY_TYPE_REGISTRY);
+            var holder = registry.getHolder(ResourceLocation.parse("quality_food:gold")).orElse(null);
+            if (holder == null) return;
+            var bread = new ItemStack(Items.BREAD);
+            var quality = de.cadentem.quality_food.core.codecs.QualityType.createQuality(holder, bread);
+            io.github.jasonsimpart.compat.qualityfood.QualityFoodCompat.restoreQuality(bread, quality);
+            double chance = holder.value().chance();
+            double multiplier = chance > 0 ? Math.round(Math.sqrt(2 / chance)) : 1;
+            double actual = MbdFoodEconomy.price(bread);
+            helper.assertTrue(Math.abs(actual - baseFallback * multiplier) < 1e-4,
+                    "Quality Food data must not pre-scale nutrition before qualityMultiplier");
+        }
     }
     private static CompoundTag fruitOrder(int count) {
         var order = new CompoundTag();
@@ -243,8 +268,11 @@ public final class MbdEconomyTests {
                     new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "SellBinTest"));
             player.getInventory().clearContent();
             storage.setStackInSlot(0, new ItemStack(Items.CARROT, 8));
-            storage.setStackInSlot(1, new ItemStack(Items.CARROT, 1));
+            storage.setStackInSlot(1, new ItemStack(Items.MELON_SLICE, 1));
             storage.setStackInSlot(2, new ItemStack(Items.STONE, 8));
+            helper.assertTrue(Math.abs(MbdFoodEconomy.price(new ItemStack(Items.CARROT)) - 2.5) < 1e-4
+                    && MbdFoodEconomy.price(new ItemStack(Items.MELON_SLICE)) <= 1,
+                    "Sell bin uses OEV/nutrition fallback pricing after values.json removal");
             helper.assertTrue(!MbdSellBin.sell(machine, player, (money, simulate) -> money) && storage.getStackInSlot(0).getCount() == 8,
                     "Failed payment is retryable and must retain the offered goods");
             helper.assertTrue(MbdSellBin.sell(machine, player), "A recovered payment handler permits a retry on the same day");
@@ -257,7 +285,7 @@ public final class MbdEconomyTests {
                 var value = io.github.lightman314.lightmanscurrency.api.money.value.builtin.CoinValue.fromItemOrValue(coin.getItem(), coin.getCount());
                 if (value instanceof io.github.lightman314.lightmanscurrency.api.money.value.builtin.CoinValue coins) paid += coins.getCoreValue() * coin.getCount();
             }
-            helper.assertTrue(paid == 8, "Pay exactly eight base-value units, never pay for retained food; actual=" + paid);
+            helper.assertTrue(paid == 20, "Pay exactly twenty base-value units (8 carrots at 2.5), never pay for retained food; actual=" + paid);
             int coinCount = player.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
             MbdSellBin.sell(machine, player);
             helper.assertTrue(player.getInventory().items.stream().mapToInt(ItemStack::getCount).sum() == coinCount,

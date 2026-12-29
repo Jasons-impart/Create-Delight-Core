@@ -21,7 +21,7 @@ public final class MbdEconomyTooltip {
         if (!ModList.get().isLoaded(ModIds.MBD2) || !ModList.get().isLoaded(ModIds.LIGHTMANS_CURRENCY)) return;
         var stack = event.getItemStack();
         var lines = event.getToolTip();
-        double price = MbdFoodEconomy.price(stack, true);
+        double price = MbdFoodEconomy.price(stack);
         if (price > 0) {
             boolean total = Screen.hasShiftDown();
             double amount = price * (total ? stack.getCount() : 1);
