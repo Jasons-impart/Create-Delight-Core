@@ -1,0 +1,16 @@
+{
+  "values": {
+    "createdelightcore:graycotton_seed": {
+      "chance": 0.3
+    },
+    "createdelightcore:artemisia_argyi_seed": {
+      "chance": 0.3
+    },
+    "createdelightcore:mugwort": {
+      "chance": 0.5
+    },
+    "createdelightcore:graycotton": {
+      "chance": 0.5
+    }
+  }
+}

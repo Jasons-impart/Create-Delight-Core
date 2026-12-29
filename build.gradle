@@ -409,6 +409,19 @@ tasks.register('tetraBatchDTest', JavaExec) {
     }
 }
 
+tasks.register('cropResourcesTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests gray cotton and artemisia argyi crop resources, loot tables, tags, compostables and lang entries without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.content.block.CropResourcesTest'
+    workingDir = layout.buildDirectory.dir('tmp/cropResourcesTest').get().asFile
+    systemProperty 'cropResources.resourcesDir', file('src/main/resources').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
@@ -419,4 +432,5 @@ tasks.named('test', Test) {
     dependsOn tasks.named('functionalStorageCompactingContractTest')
     dependsOn tasks.named('itemUnificationTest')
     dependsOn tasks.named('tetraBatchDTest')
+    dependsOn tasks.named('cropResourcesTest')
 }

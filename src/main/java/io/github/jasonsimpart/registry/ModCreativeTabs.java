@@ -143,6 +143,10 @@ public final class ModCreativeTabs {
         output.accept(ModItems.CORN_FLOUR);
         output.accept(ModItems.WAFER_DOUGH);
         output.accept(ModItems.GUNCOTTON);
+        output.accept(ModItems.GRAYCOTTON);
+        output.accept(ModItems.GRAYCOTTON_SEED);
+        output.accept(ModItems.MUGWORT);
+        output.accept(ModItems.ARTEMISIA_ARGYI_SEED);
         output.accept(ModItems.OTHERWORLD_NOTE);
         output.accept(ModItems.UNIVERSAL_PRESS);
         output.accept(ModItems.ULTIMATE_UNIVERSAL_PRESS);
