@@ -4,9 +4,16 @@ import com.lowdragmc.mbd2.api.blockentity.IMachineBlockEntity;
 import com.lowdragmc.mbd2.api.registry.MBDRegistries;
 import com.lowdragmc.mbd2.common.machine.MBDMachine;
 import com.lowdragmc.mbd2.common.trait.item.ItemSlotCapabilityTrait;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.kinetics.crafter.ConnectedInputHandler;
+import com.simibubi.create.content.kinetics.crafter.MechanicalCrafterBlockEntity;
 import com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.content.logistics.packager.PackagerItemHandler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -17,10 +24,13 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @PrefixGameTestTemplate(false)
 public final class MbdSingleMachineTests {
@@ -95,6 +105,57 @@ public final class MbdSingleMachineTests {
                 var matched = PackageItem.getOrderContext(output.getStackInSlot(0)).getCraftingInformation();
                 helper.assertTrue(matched.get(0).stack.is(Items.BIRCH_PLANKS) && matched.get(1).stack.is(Items.OAK_PLANKS),
                         "The broad ingredient must leave oak for the specific ingredient");
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(batch = "mbd_single_machines", template = "mbd_hydro_long", templateNamespace = "createdelightcore")
+    public static void encoderUnpacksFullGrid(GameTestHelper helper) {
+        var machine = place(helper, "mechanical_craft_encoder", new BlockPos(2, 2, 2));
+        helper.runAfterDelay(2, () -> {
+            var input = ((ItemSlotCapabilityTrait) machine.getTraitByName("item_input_slot")).storage;
+            var output = ((ItemSlotCapabilityTrait) machine.getTraitByName("item_output_slot")).storage;
+            machine.getCustomData().putInt("width", 9);
+            // Unstackable inputs force all 81 storage slots to be used, independently of grid size.
+            var ingredients = NonNullList.withSize(81, Ingredient.of(Items.IRON_SWORD));
+            ingredients.set(80, Ingredient.of(Items.DIAMOND_SWORD));
+            for (int i = 0; i < 81; i++) input.setStackInSlot(i, new ItemStack(i == 80 ? Items.DIAMOND_SWORD : Items.IRON_SWORD));
+            var recipe = new MechanicalCraftingRecipe("", CraftingBookCategory.MISC,
+                    new ShapedRecipePattern(9, 9, ingredients, Optional.empty()), new ItemStack(Items.DIAMOND), false);
+            helper.assertTrue(MbdCraftEncoder.encode(machine, List.of(new RecipeHolder<>(MbdCompat.id("test/full_grid"), recipe))),
+                    "The encoder must accept a full 9x9 recipe");
+            var box = output.getStackInSlot(0);
+            var contents = PackageItem.getContents(box);
+            helper.assertTrue(contents.getSlots() == 81 && PackageItem.getOrderContext(box).getCraftingInformation().size() == 81,
+                    "Both storage and the crafting layout must survive encoding");
+            for (int i = 0; i < 81; i++) helper.assertTrue(input.getStackInSlot(i).isEmpty()
+                    && contents.getStackInSlot(i).is(i == 80 ? Items.DIAMOND_SWORD : Items.IRON_SWORD), "Missing ingredient at " + i);
+
+            BlockPos origin = new BlockPos(1, 2, 6);
+            var others = new ArrayList<BlockPos>();
+            for (int i = 0; i < 81; i++) {
+                var pos = origin.offset(i % 9, i / 9, 0);
+                helper.setBlock(pos, AllBlocks.MECHANICAL_CRAFTER.getDefaultState());
+                if (i != 0) others.add(helper.absolutePos(pos));
+            }
+            MechanicalCrafterBlockEntity controller = helper.getBlockEntity(origin);
+            ConnectedInputHandler.initAndAddAll(helper.getLevel(), controller, others);
+            var targets = controller.getInput().getInventories(helper.getLevel(), helper.absolutePos(origin));
+            helper.assertTrue(targets.size() == 81, "All crafters must be connected");
+            helper.setBlock(origin.south(), AllBlocks.PACKAGER.getDefaultState()
+                    .setValue(BlockStateProperties.FACING, Direction.SOUTH));
+            PackagerBlockEntity packager = helper.getBlockEntity(origin.south());
+            var handler = new PackagerItemHandler(packager);
+            var snapshot = box.copy();
+            helper.assertTrue(handler.insertItem(0, box, true).isEmpty() && ItemStack.matches(snapshot, box)
+                    && targets.stream().allMatch(t -> t.getStackInSlot(0).isEmpty()), "Simulation must not move ingredients");
+            output.setStackInSlot(0, handler.insertItem(0, box, false));
+            helper.assertTrue(output.getStackInSlot(0).isEmpty(), "Consume the package once");
+            for (int i = 0; i < 81; i++) {
+                var delivered = targets.get(i).getStackInSlot(0);
+                helper.assertTrue(delivered.is(i == 80 ? Items.DIAMOND_SWORD : Items.IRON_SWORD)
+                        && delivered.getCount() == 1, "Wrong delivery at grid position " + i);
             }
             helper.succeed();
         });
