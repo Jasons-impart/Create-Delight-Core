@@ -3,8 +3,10 @@ package io.github.jasonsimpart.client;
 import com.simibubi.create.foundation.block.connected.SimpleCTBehaviour;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import io.github.jasonsimpart.CreateDelightCore;
+import io.github.jasonsimpart.client.entity.PhantomArrowRenderer;
 import io.github.jasonsimpart.client.tetra.TetraEnergyBarRenderer;
 import io.github.jasonsimpart.registry.ModBlocks;
+import io.github.jasonsimpart.registry.ModEntities;
 import io.github.jasonsimpart.registry.ModFluids;
 import io.github.jasonsimpart.registry.ModItems;
 import io.github.jasonsimpart.registry.ModSpriteShifts;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -36,8 +39,10 @@ public final class ClientModEvents {
         modEventBus.addListener(ClientModEvents::registerBlockColors);
         modEventBus.addListener(ClientModEvents::registerItemColors);
         modEventBus.addListener(ClientModEvents::registerItemDecorations);
+        modEventBus.addListener(ClientModEvents::registerEntityRenderers);
         NeoForge.EVENT_BUS.addListener(QuickReloadKeyHandler::onKeyInput);
         DisabledCreativeTabsClient.register();
+        ItemUnificationClient.register();
         ChainCasingInput.register();
         NeoForge.EVENT_BUS.addListener(MigrationTooltips::append);
         NeoForge.EVENT_BUS.addListener(GateOfEternalColdTooltips::append);
@@ -49,6 +54,7 @@ public final class ClientModEvents {
             io.github.jasonsimpart.network.SyncFoodValuesPayload.clearClientValues();
             io.github.jasonsimpart.network.ClientFuelCache.BURNER_MAP.clear();
             io.github.jasonsimpart.network.ClientFuelCache.COOLER_MAP.clear();
+            io.github.jasonsimpart.compat.unification.ClientItemUnificationCache.clear();
         });
     }
 
@@ -75,6 +81,10 @@ public final class ClientModEvents {
                     "io.github.jasonsimpart.client.extendedae.ExtendedAeInfinityCellRenderer",
                     "register", new Class<?>[]{RegisterItemDecorationsEvent.class}, event);
         }
+    }
+
+    private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.PHANTOM_ARROW.get(), PhantomArrowRenderer::new);
     }
 
     private static void registerWaystonesMoneyRenderer() {

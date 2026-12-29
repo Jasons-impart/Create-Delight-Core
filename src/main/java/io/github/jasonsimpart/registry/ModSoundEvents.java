@@ -12,6 +12,7 @@ public final class ModSoundEvents {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, CreateDelightCore.MODID);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> FISSION_REACTOR = registerVariableRange("fission_reactor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KATANA_RUSH = registerVariableRange("katana_rush");
 
     private ModSoundEvents() {
     }

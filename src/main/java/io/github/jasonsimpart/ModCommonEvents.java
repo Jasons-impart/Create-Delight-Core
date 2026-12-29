@@ -7,7 +7,10 @@ import io.github.jasonsimpart.compat.iceandfire.DragonBloodCollectionCompat;
 import io.github.jasonsimpart.compat.iceandfire.IceAndFireDimensionSpawnGuard;
 import io.github.jasonsimpart.compat.tacz.TaczEnergyReloadCompat;
 import io.github.jasonsimpart.compat.tetra.TetraCombatCompat;
+import io.github.jasonsimpart.compat.tetra.TetraChargeCapability;
+import io.github.jasonsimpart.compat.tetra.TetraCoreEffects;
 import io.github.jasonsimpart.compat.tetra.TetraExtraDropsCompat;
+import io.github.jasonsimpart.compat.tetra.TetraLegacyTraits;
 import io.github.jasonsimpart.content.disabled.DisabledContentEvents;
 import io.github.jasonsimpart.content.event.DropReportEvents;
 import io.github.jasonsimpart.util.ModIds;
@@ -63,6 +66,7 @@ public final class ModCommonEvents {
         NeoForge.EVENT_BUS.addListener(DropReportEvents::onServerTick);
         NeoForge.EVENT_BUS.addListener(io.github.jasonsimpart.content.event.LegacyStructureLoot::onLoad);
         DisabledContentEvents.register(modEventBus);
+        io.github.jasonsimpart.compat.unification.ItemUnificationEvents.register(modEventBus);
         io.github.jasonsimpart.compat.create.BasicInteractions.register();
         if (OptionalMods.isLoaded(ModIds.ALEXSMOBS)) {
             io.github.jasonsimpart.compat.alexsmobs.PackBlockInteractions.register();
@@ -87,6 +91,8 @@ public final class ModCommonEvents {
         if (OptionalMods.isLoaded(ModIds.TETRA)) {
             TetraCombatCompat.register();
             TetraExtraDropsCompat.register();
+            TetraCoreEffects.register();
+            TetraLegacyTraits.register();
         }
         if (OptionalMods.isLoaded(ModIds.ICE_AND_FIRE)) {
             NeoForge.EVENT_BUS.addListener(IceAndFireDimensionSpawnGuard::onFinalizeSpawn);
@@ -103,6 +109,9 @@ public final class ModCommonEvents {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 io.github.jasonsimpart.registry.ModBlockEntities.LIFE_MATTER_INJECTOR.get(),
                 (blockEntity, side) -> blockEntity.getInventory());
+        if (OptionalMods.isLoaded(ModIds.TETRA)) {
+            TetraChargeCapability.register(event);
+        }
     }
 
     private static void registerHarvesterBehaviours(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
