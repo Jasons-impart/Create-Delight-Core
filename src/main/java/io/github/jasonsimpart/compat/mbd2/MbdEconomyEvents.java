@@ -13,7 +13,6 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -28,17 +27,10 @@ final class MbdEconomyEvents {
         NeoForge.EVENT_BUS.addListener(MbdEconomyEvents::open);
         NeoForge.EVENT_BUS.addListener(MbdEconomyEvents::auction);
         NeoForge.EVENT_BUS.addListener(MbdEconomyEvents::started);
-        NeoForge.EVENT_BUS.addListener(MbdEconomyEvents::sync);
         NeoForge.EVENT_BUS.addListener(MbdEconomyEvents::clonePlayer);
     }
     private static void started(ServerStartedEvent event) {
         auctionDayTime = Long.MIN_VALUE;
-        MbdRecipeValues.rebuild(event.getServer());
-    }
-    private static void sync(OnDatapackSyncEvent event) {
-        if (event.getPlayer() == null) MbdRecipeValues.rebuild(event.getPlayerList().getServer());
-        var payload = MbdRecipeValues.snapshot();
-        event.getRelevantPlayers().forEach(player -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload));
     }
     private static void clonePlayer(PlayerEvent.Clone event) {
         event.getEntity().getPersistentData().putInt("order_reputation", event.getOriginal().getPersistentData().getInt("order_reputation"));

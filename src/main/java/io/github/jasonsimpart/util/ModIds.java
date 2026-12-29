@@ -34,6 +34,7 @@ public final class ModIds {
     public static final String MBD2 = "mbd2";
     public static final String NEAPOLITAN = "neapolitan";
     public static final String NORTHSTAR = "northstar";
+    public static final String ONE_ENOUGH_VALUE = "oneenoughvalue";
     public static final String QUALITY_FOOD = "quality_food";
     public static final String QUARK = "quark";
     public static final String TACZ = "tacz";

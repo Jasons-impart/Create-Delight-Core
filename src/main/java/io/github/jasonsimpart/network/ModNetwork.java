@@ -33,7 +33,6 @@ public final class ModNetwork {
                 .versioned(PROTOCOL_VERSION)
                 .playToServer(MiningKeyHintPayload.TYPE, MiningKeyHintPayload.STREAM_CODEC, MiningKeyHintPayload::handle)
                 .playToServer(ChainCasingModifierPayload.TYPE, ChainCasingModifierPayload.STREAM_CODEC, ChainCasingModifierPayload::handle)
-                .playToClient(SyncFoodValuesPayload.TYPE, SyncFoodValuesPayload.STREAM_CODEC, SyncFoodValuesPayload::handle)
                 .playToClient(SyncFuelMapsPayload.TYPE, SyncFuelMapsPayload.STREAM_CODEC, SyncFuelMapsPayload::handle)
                 .playToClient(SyncDisabledCreativeTabsPayload.TYPE, SyncDisabledCreativeTabsPayload.STREAM_CODEC,
                         SyncDisabledCreativeTabsPayload::handle)

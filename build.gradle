@@ -146,6 +146,7 @@ dependencies {
     compileOnly('curse.maven:createaddition-439890:7518252')
     compileOnly('curse.maven:create-mechanical-spawner-821828:8418593')
     compileOnly('curse.maven:tacz-1-21-1-1353462:8547439')
+    compileOnly("curse.maven:one-enough-value-1413802:9609589")
     compileOnly('cdpr.ports:tetra:1.21.1-6.13.0')
     compileOnly('curse.maven:ecliptic-seasons-1118306:8849038')
     runtimeOnly('curse.maven:ecliptic-seasons-1118306:8849038')
@@ -356,7 +357,7 @@ tasks.register('fluidBehaviorUnitTests', JavaExec) {
 
 tasks.register('sellBinAggregationTest', JavaExec) {
     group = 'verification'
-    description = 'Tests sell-bin settlement aggregation and economy values.json without starting Minecraft.'
+    description = 'Tests sell-bin settlement aggregation and the OEV valuation cutover without starting Minecraft.'
     classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
     mainClass = 'io.github.jasonsimpart.compat.mbd2.MbdSellBinAggregationTest'
     workingDir = layout.buildDirectory.dir('tmp/sellBinAggregationTest').get().asFile

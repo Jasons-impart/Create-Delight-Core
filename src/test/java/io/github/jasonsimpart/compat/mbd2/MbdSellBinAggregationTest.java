@@ -1,11 +1,7 @@
 package io.github.jasonsimpart.compat.mbd2;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import net.minecraft.resources.ResourceLocation;
+import io.github.jasonsimpart.compat.oev.OevCompat;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Plain Java checks for sell-bin settlement aggregation and economy values.json.
+ * Plain Java checks for sell-bin settlement aggregation and the OEV valuation cutover.
  * Does not start Minecraft.
  */
 public final class MbdSellBinAggregationTest {
@@ -27,12 +23,9 @@ public final class MbdSellBinAggregationTest {
         invalidRecordsAreIgnored();
         saturatingAddDoesNotOverflow();
         drainEmptiesAndClearDiscards();
-        valuesJsonContainsFrostedGingerbreadAndDropsBabyDragonEgg();
-        recipeMultiplierUsesCraftingType();
-        recipeMultiplierFallsBackForUnregisteredFermenting();
-        recipeMultiplierUsesCraftingSerializerWhenTypeMissing();
-        recipeMultiplierUsesDefaultWhenBothKeysNull();
-        System.out.println("Sell-bin aggregation: 10 scenarios passed");
+        valuesJsonIsRemoved();
+        oevCompatIsNullSafeWithoutRuntime();
+        System.out.println("Sell-bin aggregation: 5 scenarios and OEV cutover assertions passed");
     }
 
     private static void samePlayerAggregatesValueAndLines() {
@@ -98,68 +91,24 @@ public final class MbdSellBinAggregationTest {
         }
     }
 
-    private static void valuesJsonContainsFrostedGingerbreadAndDropsBabyDragonEgg() {
+    private static void valuesJsonIsRemoved() {
         String resourcesDir = System.getProperty("sellbin.resourcesDir");
         if (resourcesDir == null || resourcesDir.isBlank()) {
             throw new AssertionError("sellbin.resourcesDir system property is required");
         }
         Path path = Path.of(resourcesDir, "assets", "createdelightcore", "economy", "values.json");
-        JsonObject base;
-        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            base = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("base");
-        } catch (IOException exception) {
-            throw new IllegalStateException(exception);
-        }
-        if (base == null) {
-            throw new AssertionError("values.json is missing the base object");
-        }
-        if (!base.has("alexscavesup:frosted_gingerbread_block")) {
-            throw new AssertionError("base is missing alexscavesup:frosted_gingerbread_block");
-        }
-        equal(2, base.get("alexscavesup:frosted_gingerbread_block").getAsInt(),
-                "alexscavesup:frosted_gingerbread_block value");
-        if (base.has("endertrigon:baby_dragon_egg")) {
-            throw new AssertionError("base should not contain endertrigon:baby_dragon_egg");
+        if (Files.exists(path)) {
+            throw new AssertionError("standalone economy values.json must be removed: " + path);
         }
     }
 
-    private static void recipeMultiplierUsesCraftingType() {
-        equal(1.0, MbdRecipeValues.recipeMultiplier(valuesJson(), ResourceLocation.parse("minecraft:crafting"), null),
-                "registered crafting type should use recipe_multipliers.crafting");
-    }
-
-    private static void recipeMultiplierFallsBackForUnregisteredFermenting() {
-        equal(2.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, ResourceLocation.parse("vintagedelight:fermenting")),
-                "unregistered fermenting serializer should use default multiplier without NPE");
-    }
-
-    private static void recipeMultiplierUsesCraftingSerializerWhenTypeMissing() {
-        equal(1.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, ResourceLocation.parse("minecraft:crafting")),
-                "crafting serializer fallback should use recipe_multipliers.crafting");
-    }
-
-    private static void recipeMultiplierUsesDefaultWhenBothKeysNull() {
-        equal(2.0, MbdRecipeValues.recipeMultiplier(valuesJson(), null, null),
-                "null type and serializer should use default multiplier without NPE");
-    }
-
-    private static JsonObject valuesJson() {
-        Path path = Path.of(System.getProperty("sellbin.resourcesDir"), "assets", "createdelightcore", "economy", "values.json");
-        try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            return JsonParser.parseReader(reader).getAsJsonObject();
-        } catch (IOException exception) {
-            throw new IllegalStateException(exception);
-        }
+    private static void oevCompatIsNullSafeWithoutRuntime() {
+        equal(-1, OevCompat.getValue(null),
+                "OevCompat.getValue(null) must return -1 without requiring OEV or ModList");
     }
 
     private static void equal(long expected, long actual, String message) {
         if (expected != actual) {
-            throw new AssertionError(message + " expected " + expected + " but was " + actual);
-        }
-    }
-
-    private static void equal(double expected, double actual, String message) {
-        if (Double.compare(expected, actual) != 0) {
             throw new AssertionError(message + " expected " + expected + " but was " + actual);
         }
     }
