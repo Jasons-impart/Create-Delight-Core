@@ -24,6 +24,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -170,6 +171,12 @@ public final class ModItems {
     public static final DeferredItem<Item> NEEDLE = simpleItem("needle");
     public static final DeferredItem<Item> ORDER = simpleItem("order");
     public static final DeferredItem<Item> UNOPENED_ORDER = simpleItem("unopened_order");
+
+    // Four-stage crop seeds and harvested materials.
+    public static final DeferredItem<Item> GRAYCOTTON = simpleItem("graycotton");
+    public static final DeferredItem<Item> GRAYCOTTON_SEED = ITEMS.register("graycotton_seed", () -> new ItemNameBlockItem(ModBlocks.GRAYCOTTON.get(), new Item.Properties()));
+    public static final DeferredItem<Item> MUGWORT = simpleItem("mugwort");
+    public static final DeferredItem<Item> ARTEMISIA_ARGYI_SEED = ITEMS.register("artemisia_argyi_seed", () -> new ItemNameBlockItem(ModBlocks.ARTEMISIA_ARGYI.get(), new Item.Properties()));
 
     // 工具、调试物品和装备。
     public static final DeferredItem<Item> ORDER_DELIVERER_ITEM = simpleItem("order_deliverer_item");

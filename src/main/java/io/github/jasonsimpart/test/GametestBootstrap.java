@@ -34,6 +34,7 @@ public final class GametestBootstrap {
             event.register(io.github.jasonsimpart.compat.create.PackagerTests.class);
         }
         event.register(io.github.jasonsimpart.content.fluid.FluidBehaviorTests.class);
+        event.register(io.github.jasonsimpart.content.block.CropBehaviorTests.class);
     }
 
     private static void registerMbd2Tests(RegisterGameTestsEvent event) {
