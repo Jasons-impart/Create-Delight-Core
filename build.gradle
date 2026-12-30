@@ -191,6 +191,11 @@ dependencies {
     compileOnly("curse.maven:bakeries-1191781:8805442")
     compileOnly("curse.maven:lets-do-vinery-704465:8918247")
     compileOnly("curse.maven:neapolitan-382016:7119475")
+    compileOnly("curse.maven:my-nethers-delight-1003673:8854319")
+    compileOnly("curse.maven:trailandtales-delight-1198527:8584143")
+    compileOnly("curse.maven:casualness-delight-909519:7467708")
+    compileOnly("curse.maven:create-bitterballen-918751:8853472")
+    compileOnly("curse.maven:youkaishomecoming-1554230:8147350")
     runtimeOnly("curse.maven:create-prismatic-shine-1355767:8036049")
     compileOnly("curse.maven:multiblocked2-1104057:8351447")
     compileOnly("curse.maven:ldlib-626676:8364073")
@@ -422,6 +427,20 @@ tasks.register('cropResourcesTest', JavaExec) {
     }
 }
 
+tasks.register('core20013ContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests Core 2.0.0.13 mixin gating/config parity, Youkai sushi compat wiring and LegacyStructureLoot retirement without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.mixin.Core20013ContractTest'
+    workingDir = layout.buildDirectory.dir('tmp/core20013ContractTest').get().asFile
+    systemProperty 'core20013.resourcesDir', file('src/main/resources').absolutePath
+    systemProperty 'core20013.sourceDir', file('src/main/java').absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.named('test', Test) {
     dependsOn tasks.named('p21UnitTests')
     dependsOn tasks.named('baldEagleChunkTicketsTest')
@@ -433,4 +452,5 @@ tasks.named('test', Test) {
     dependsOn tasks.named('itemUnificationTest')
     dependsOn tasks.named('tetraBatchDTest')
     dependsOn tasks.named('cropResourcesTest')
+    dependsOn tasks.named('core20013ContractTest')
 }

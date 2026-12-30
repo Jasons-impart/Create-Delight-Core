@@ -64,7 +64,6 @@ public final class ModCommonEvents {
         NeoForge.EVENT_BUS.addListener(AlexCavesDimensionSpawnGuardEvents::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(AlexCavesDimensionSpawnGuardEvents::onMobPositionCheck);
         NeoForge.EVENT_BUS.addListener(DropReportEvents::onServerTick);
-        NeoForge.EVENT_BUS.addListener(io.github.jasonsimpart.content.event.LegacyStructureLoot::onLoad);
         DisabledContentEvents.register(modEventBus);
         io.github.jasonsimpart.compat.unification.ItemUnificationEvents.register(modEventBus);
         io.github.jasonsimpart.compat.create.BasicInteractions.register();
@@ -87,6 +86,14 @@ public final class ModCommonEvents {
         }
         if (OptionalMods.allLoaded(ModIds.QUALITY_FOOD, ModIds.LIGHTMANS_CURRENCY)) {
             OptionalMods.invokeRegisterSoft("io.github.jasonsimpart.compat.qualityfood.QualityFoodCurrencyCompat");
+        }
+        if (OptionalMods.isLoaded(ModIds.YOUKAISHOMECOMING)) {
+            OptionalMods.invoke(
+                    "io.github.jasonsimpart.compat.youkaishomecoming.YoukaiSushiCompat",
+                    "register",
+                    new Class<?>[]{IEventBus.class},
+                    modEventBus
+            );
         }
         if (OptionalMods.isLoaded(ModIds.TETRA)) {
             TetraCombatCompat.register();

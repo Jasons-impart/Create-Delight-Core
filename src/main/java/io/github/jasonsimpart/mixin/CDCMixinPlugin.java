@@ -27,14 +27,26 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(MIXIN_ROOT + "client.vintageimprovements.", ModIds.VINTAGE_IMPROVEMENTS),
             Rule.forPackage(MIXIN_ROOT + "alexscaves.", ModIds.ALEXSCAVES),
             Rule.forPackage(MIXIN_ROOT + "alexsmobs.", ModIds.ALEXSMOBS),
+            Rule.forPackage(MIXIN_ROOT + "combat.bettercombat.", ModIds.BETTERCOMBAT),
+            Rule.forPackage(MIXIN_ROOT + "ali.", ModIds.ALI),
+            Rule.forClass(MIXIN_ROOT + "bakeries.DoughCraftingRecipeQualityMixin", ModIds.BAKERIES, ModIds.QUALITY_FOOD),
             Rule.forPackage(MIXIN_ROOT + "bakeries.", ModIds.BAKERIES),
             Rule.forPackage(MIXIN_ROOT + "functionalstorage.", ModIds.FUNCTIONAL_STORAGE, ModIds.QUALITY_FOOD),
-            Rule.forPackage(MIXIN_ROOT + "collectorsreap.", ModIds.COLLECTORS_REAP),
+            Rule.forClass(MIXIN_ROOT + "collectorsreap.FruitBushBlockMixin", ModIds.COLLECTORS_REAP),
+            Rule.forClass(MIXIN_ROOT + "collectorsreap.PortobelloColonyBlockMixin", ModIds.COLLECTORS_REAP),
+            Rule.forPackage(MIXIN_ROOT + "collectorsreap.", ModIds.COLLECTORS_REAP, ModIds.QUALITY_FOOD),
             Rule.forPackage(MIXIN_ROOT + "constructionwand.", ModIds.CONSTRUCTION_WAND, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "mynethersdelight.", ModIds.MY_NETHER_DELIGHT, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "trailandtalesdelight.", ModIds.TRAILANDTALES_DELIGHT, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "casualness_delight.", ModIds.CASUALNESS_DELIGHT, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "createbicbit.", ModIds.CREATE_BITTERBALLEN, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "butchercraft.", ModIds.BUTCHERCRAFT, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "culturaldelights.", ModIds.CULTURAL_DELIGHTS, ModIds.QUALITY_FOOD),
+            Rule.forClass(MIXIN_ROOT + "farmersrespite.TeaBushBlockMixin", ModIds.FARMERSRESPITE, ModIds.YOUKAISHOMECOMING),
+            Rule.forPackage(MIXIN_ROOT + "sollimepie.", ModIds.SOLLIMEPIE),
             Rule.forPackage(MIXIN_ROOT + "createutilities.", ModIds.CREATE_UTILITIES),
             Rule.forPackage(MIXIN_ROOT + "traderefresh.", ModIds.TRADE_REFRESH),
             Rule.forPackage(MIXIN_ROOT + "vinery.", ModIds.VINERY),
-            Rule.forPackage(MIXIN_ROOT + "neapolitan.", ModIds.NEAPOLITAN),
             Rule.forPackage(MIXIN_ROOT + "cmr.", ModIds.CMR),
             Rule.forPackage(ECLIPTICSEASONS_PACKAGE + "Quality", ModIds.ECLIPTIC_SEASONS, ModIds.QUALITY_FOOD),
             Rule.forPackage(ECLIPTICSEASONS_PACKAGE, ModIds.ECLIPTIC_SEASONS),
@@ -43,11 +55,13 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forPackage(ICE_AND_FIRE_PACKAGE, ModIds.ICE_AND_FIRE),
             Rule.forClass(CREATE_METALLURGY_PACKAGE + "CreateMetallurgyJEIMixin", ModIds.CREATE_METALLURGY, ModIds.JEI),
             Rule.forPackage(CREATE_METALLURGY_PACKAGE, ModIds.CREATE_METALLURGY),
+            Rule.forClass(MIXIN_ROOT + "create.AnimatedSpoutMixin", ModIds.CREATE, ModIds.JEI),
             Rule.custom(CREATE_PACKAGE,
                     name -> name.endsWith("CategoryMixin") ? ModIds.JEI : null,
                     ModIds.CREATE),
             Rule.forClass(MIXIN_ROOT + "minecraft.PlayerMixin", ModIds.CURIOS, ModIds.ICE_AND_FIRE, ModIds.ALEXSCAVES),
             Rule.forPackage(MIXIN_ROOT + "tetra.", ModIds.TETRA),
+            Rule.forPackage(MIXIN_ROOT + "jei.", ModIds.JEI),
             Rule.forPackage(MIXIN_ROOT + "kubejs.", ModIds.KUBEJS),
             Rule.forPackage(MIXIN_ROOT + "northstar.", ModIds.NORTHSTAR),
             Rule.forPackage(MIXIN_ROOT + "quark.", ModIds.QUARK),
@@ -70,8 +84,16 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        return shouldApplyMixin(mixinClassName, OptionalMods::isLoaded);
+    }
+
+    /**
+     * Pure decision entry point so contract tests can exercise mod-present/absent gating
+     * without booting the game; {@link #shouldApplyMixin(String, String)} delegates here.
+     */
+    public static boolean shouldApplyMixin(String mixinClassName, Predicate<String> modLoaded) {
         for (Rule rule : RULES) {
-            Boolean decision = rule.decide(mixinClassName);
+            Boolean decision = rule.decide(mixinClassName, modLoaded);
             if (decision != null) {
                 return decision;
             }
@@ -97,12 +119,12 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
     }
 
     private record Rule(Predicate<String> matches, java.util.function.Function<String, String[]> requiredMods) {
-        Boolean decide(String mixinClassName) {
+        Boolean decide(String mixinClassName, Predicate<String> modLoaded) {
             if (!matches.test(mixinClassName)) {
                 return null;
             }
             for (String modId : requiredMods.apply(mixinClassName)) {
-                if (!OptionalMods.isLoaded(modId)) {
+                if (!modLoaded.test(modId)) {
                     return false;
                 }
             }
