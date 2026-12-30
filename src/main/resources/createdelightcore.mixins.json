@@ -95,7 +95,12 @@
     "vintageimprovements.VibratingOutputLimitMixin",
     "vintageimprovements.VacuumizingOutputLimitMixin",
     "lightmanscurrency.LegacySlotWeightsMixin",
-    "tetra.CraftingEffectOutcomeDeserializerMixin"
+    "tetra.CraftingEffectOutcomeDeserializerMixin",
+    "mynethersdelight.PowderyCaneBlockMixin",
+    "mynethersdelight.PowderyCannonBlockMixin",
+    "trailandtalesdelight.BuddingLanternFruitBlockMixin",
+    "casualness_delight.DeepFryingPanEntityMixin",
+    "createbicbit.MechanicalFryerEntityMixin"
   ],
   "client": [
     "client.createnewage.CNAPondersMixin",
