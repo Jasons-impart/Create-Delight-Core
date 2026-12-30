@@ -4,6 +4,7 @@ public final class ModIds {
     public static final String AE2 = "ae2";
     public static final String ALEXSCAVES = "alexscavesup";
     public static final String ALEXSMOBS = "alexsmobsup";
+    public static final String ALI = "ali";
     public static final String BAKERIES = "bakeries";
     public static final String BETTERCOMBAT = "bettercombat";
     public static final String BUTCHERCRAFT = "butchercraft";
@@ -20,9 +21,11 @@ public final class ModIds {
     public static final String CREATE_METALLURGY = "createmetallurgy";
     public static final String CREATE_NEW_AGE = "create_new_age";
     public static final String CREATE_UTILITIES = "createutilities";
+    public static final String CULTURAL_DELIGHTS = "culturaldelights";
     public static final String DREADSTEEL = "dreadsteel";
     public static final String ECLIPTIC_SEASONS = "eclipticseasons";
     public static final String EXTENDED_AE = "extendedae";
+    public static final String FARMERSRESPITE = "farmersrespite";
     public static final String FRUITS_DELIGHT = "fruitsdelight";
     public static final String FTB_RANKS = "ftbranks";
     public static final String FUNCTIONAL_STORAGE = "functionalstorage";
@@ -40,6 +43,7 @@ public final class ModIds {
     public static final String ONE_ENOUGH_VALUE = "oneenoughvalue";
     public static final String QUALITY_FOOD = "quality_food";
     public static final String QUARK = "quark";
+    public static final String SOLLIMEPIE = "sollimepie";
     public static final String TACZ = "tacz";
     public static final String TETRA = "tetra";
     public static final String TRADE_REFRESH = "traderefresh";
