@@ -16,6 +16,8 @@
     "createaddition.WireTypeMixin",
     "create_mechanical_spawner.LivingEntityHelperMixin",
     "createconnected.FreezingCatalystConditionMixin",
+    "ae2.AEBaseEntityBlockMixin",
+    "ae2.QuantumClusterMixin",
     "alexscaves.AcidFluidTypeMixin",
     "alexscaves.ChunkStatusTasksMixin",
     "alexscaves.CommonEventsMixin",

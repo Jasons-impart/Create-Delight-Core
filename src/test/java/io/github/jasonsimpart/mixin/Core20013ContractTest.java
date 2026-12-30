@@ -69,6 +69,10 @@ public final class Core20013ContractTest {
             "jei.AnvilRecipeMixin"
     );
     private static final Set<String> CLIENT_ONLY_NEW_MIXIN_PACKAGES = Set.of("ali", "jei");
+    private static final Set<String> AE2_STABILITY_MIXINS = Set.of(
+            "ae2.AEBaseEntityBlockMixin",
+            "ae2.QuantumClusterMixin"
+    );
     private static final List<String> SKIPPED_ALI_MIXINS = List.of(
             "ali.AliJeiCompatibilityMixin",
             "ali.AliJeiScrollWidgetMixin"
@@ -164,8 +168,9 @@ public final class Core20013ContractTest {
                 "CDCMixinPlugin must not reference the retired solcarrot package");
         check(!plugin.contains("Rule.forPackage(MIXIN_ROOT + \"solcarrot.\""),
                 "CDCMixinPlugin should not gate the retired solcarrot mixin package");
-        check(!plugin.contains("ModIds.AE2"),
-                "CDCMixinPlugin must not add AE2 quality mixin gating in Core");
+        expectSingleRule(plugin, "ae2.", "AE2");
+        check(!plugin.contains("CraftingTerm"),
+                "CDCMixinPlugin must not add AE2 quality CraftingTerm mixin gating in Core");
     }
 
     private static void expectRule(String normalizedPlugin, String packagePrefix, String modConstant) {
@@ -583,7 +588,8 @@ public final class Core20013ContractTest {
             }
             check(!mixin.startsWith("neapolitan."), "Stale neapolitan mixin is still registered: " + mixin);
             check(!mixin.startsWith("solcarrot."), "Retired solcarrot mixin is still registered: " + mixin);
-            check(!mixin.startsWith("ae2."), "AE2 quality mixins must stay in quality_food_j, not Core: " + mixin);
+            check(!mixin.startsWith("ae2.") || AE2_STABILITY_MIXINS.contains(mixin),
+                    "AE2 quality mixins must stay in quality_food_j, not Core: " + mixin);
             for (String skipped : SKIPPED_ALI_MIXINS) {
                 check(!mixin.equals(skipped), "Skipped ALI mixin is still registered in common mixins: " + skipped);
             }
@@ -603,7 +609,23 @@ public final class Core20013ContractTest {
         }
         check(!Files.exists(mixinRoot.resolve("neapolitan")), "Stale neapolitan mixin package directory still exists");
         check(!Files.exists(mixinRoot.resolve("solcarrot")), "Retired solcarrot mixin package directory still exists");
-        check(!Files.exists(mixinRoot.resolve("ae2")), "AE2 quality mixin package directory must stay in quality_food_j");
+        Path ae2Dir = mixinRoot.resolve("ae2");
+        check(Files.isDirectory(ae2Dir), "AE2 stability mixin package directory must exist");
+        try (Stream<Path> entries = Files.list(ae2Dir)) {
+            for (Path entry : entries.toList()) {
+                String fileName = entry.getFileName().toString();
+                if (!fileName.endsWith(".java") || fileName.equals("package-info.java")) {
+                    continue;
+                }
+                String mixin = "ae2." + fileName.substring(0, fileName.length() - ".java".length());
+                check(AE2_STABILITY_MIXINS.contains(mixin),
+                        "AE2 quality mixins must stay in quality_food_j, not Core: " + mixin);
+            }
+        }
+        for (String mixin : AE2_STABILITY_MIXINS) {
+            check(Files.isRegularFile(mixinRoot.resolve(mixin.replace('.', '/') + ".java")),
+                    "Missing AE2 stability mixin source file for " + mixin);
+        }
         for (String skipped : SKIPPED_ALI_MIXINS) {
             check(!Files.exists(mixinRoot.resolve(skipped.replace('.', '/') + ".java")),
                     "Skipped ALI mixin source must not be re-added: " + skipped);
