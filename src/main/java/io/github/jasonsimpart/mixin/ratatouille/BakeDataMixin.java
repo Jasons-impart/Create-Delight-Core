@@ -19,10 +19,14 @@ import java.util.List;
  * LVT signature equality; Ratatouille 1.4.0 stores the inventory only as
  * {@code OvenBlockEntity.Inventory}, so the injection fails with
  * {@code Invalid implicit variable discriminator}. This overwrite keeps the exact
- * vanilla Ratatouille behavior but exposes an {@code IItemHandler}-typed local at
+ * upstream Ratatouille 1.4.0 behavior but exposes an {@code IItemHandler}-typed local at
  * the call site for that handler. The mixin is gated on both mods by CDCMixinPlugin.
+ *
+ * <p>This overwrite is a temporary compatibility shim and should be removed once
+ * Quality Food updates its {@code @Local} discriminator to {@code OvenBlockEntity.Inventory}.
+ * Re-sync the copied body if Ratatouille updates past 1.4.0.
  */
-@Mixin(value = BakeData.class, priority = 500)
+@Mixin(value = BakeData.class, priority = 500, remap = false)
 public abstract class BakeDataMixin {
     @Shadow
     public int fanLevel;
