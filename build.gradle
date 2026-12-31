@@ -178,6 +178,7 @@ dependencies {
     implementation("curse.maven:lightmans-currency-472521:${lightmanscurrency_file_id}")
     // CDPR fork "Quality Food J"（curseforge project 1623542）；pack 实际运行这个，不是上游 quality-food
     compileOnly("curse.maven:quality-food-j-1623542:${qualityfoodj_file_id}")
+    compileOnly("curse.maven:create-ratatouille-983234:${ratatouille_file_id}")
     compileOnly("curse.maven:functional-storage-556861:8459097")
     compileOnly("curse.maven:applied-energistics-2-223794:${ae2_file_id}")
     compileOnly("curse.maven:extendedae-892005:${extendedae_file_id}")
@@ -387,6 +388,21 @@ tasks.register('functionalStorageCompactingContractTest', JavaExec) {
     }
 }
 
+tasks.register('ratatouilleBakeDataContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Tests Ratatouille oven quality mixin target, gating, and IItemHandler LVT contracts without starting Minecraft.'
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output + sourceSets.test.output
+    mainClass = 'io.github.jasonsimpart.mixin.ratatouille.BakeDataMixinContractTest'
+    workingDir = layout.buildDirectory.dir('tmp/ratatouilleBakeDataContractTest').get().asFile
+    systemProperty 'ratatouilleMixin.resourcesDir', file('src/main/resources').absolutePath
+    systemProperty 'ratatouilleMixin.sourceDir', file('src/main/java').absolutePath
+    systemProperty 'ratatouilleMixin.classesDir', sourceSets.main.output.classesDirs.singleFile.absolutePath
+    dependsOn tasks.named('testClasses')
+    doFirst {
+        workingDir.mkdirs()
+    }
+}
+
 tasks.register('itemUnificationTest', JavaExec) {
     group = 'verification'
     description = 'Tests OEI item unification parsing, JSON rewriting, tag migration and mixin contracts without starting Minecraft.'
@@ -463,6 +479,7 @@ tasks.named('test', Test) {
     dependsOn tasks.named('fluidBehaviorUnitTests')
     dependsOn tasks.named('sellBinAggregationTest')
     dependsOn tasks.named('functionalStorageCompactingContractTest')
+    dependsOn tasks.named('ratatouilleBakeDataContractTest')
     dependsOn tasks.named('itemUnificationTest')
     dependsOn tasks.named('tetraBatchDTest')
     dependsOn tasks.named('cropResourcesTest')

@@ -43,6 +43,7 @@ public final class ModIds {
     public static final String ONE_ENOUGH_VALUE = "oneenoughvalue";
     public static final String QUALITY_FOOD = "quality_food";
     public static final String QUARK = "quark";
+    public static final String RATATOUILLE = "ratatouille";
     public static final String SOLLIMEPIE = "sollimepie";
     public static final String TACZ = "tacz";
     public static final String TETRA = "tetra";

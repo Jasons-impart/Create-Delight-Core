@@ -33,6 +33,7 @@ public class CDCMixinPlugin implements IMixinConfigPlugin {
             Rule.forClass(MIXIN_ROOT + "bakeries.DoughCraftingRecipeQualityMixin", ModIds.BAKERIES, ModIds.QUALITY_FOOD),
             Rule.forPackage(MIXIN_ROOT + "bakeries.", ModIds.BAKERIES),
             Rule.forPackage(MIXIN_ROOT + "functionalstorage.", ModIds.FUNCTIONAL_STORAGE, ModIds.QUALITY_FOOD),
+            Rule.forPackage(MIXIN_ROOT + "ratatouille.", ModIds.RATATOUILLE, ModIds.QUALITY_FOOD),
             Rule.forClass(MIXIN_ROOT + "collectorsreap.FruitBushBlockMixin", ModIds.COLLECTORS_REAP),
             Rule.forClass(MIXIN_ROOT + "collectorsreap.PortobelloColonyBlockMixin", ModIds.COLLECTORS_REAP),
             Rule.forPackage(MIXIN_ROOT + "collectorsreap.", ModIds.COLLECTORS_REAP, ModIds.QUALITY_FOOD),
