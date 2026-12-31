@@ -36,6 +36,7 @@
     "combat.bettercombat.ServerConfigMixin",
     "constructionwand.WandUtilMixin",
     "functionalstorage.CompactingUtilMixin",
+    "ratatouille.BakeDataMixin",
     "createutilities.VoidBatteryMixin",
     "traderefresh.RestockEventHandlerMixin",
     "datamap.DataMapLoaderMixin",
